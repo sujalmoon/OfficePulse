@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - OfficePulse</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../assets/script.js"></script>
+    <style>
+        .admin-reports { display: grid; gap: 18px; }
+        .report-state { font-size: 14px; color: #6b7280; }
+        .report-state.error { color: #b91c1c; }
+        .report-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 12px 14px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+            width: fit-content;
+        }
+        .report-toolbar label { font-size: 12px; color: #6b7280; font-weight: 700; }
+        .report-toolbar input {
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 14px;
+        }
+        .role-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+        }
+        .role-card {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+        .role-label { font-size: 13px; color: #6b7280; margin-bottom: 8px; }
+        .role-value { font-size: 30px; font-weight: 700; color: #111827; line-height: 1; }
+        .section-card {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+        .section-card h3 { margin: 0 0 12px 0; color: #111827; }
+        .chart-list { display: grid; gap: 12px; }
+        .chart-row { display: grid; grid-template-columns: 170px 1fr 80px 120px; align-items: center; gap: 12px; }
+        .chart-dept { font-size: 13px; color: #1f2937; font-weight: 600; }
+        .chart-track {
+            width: 100%;
+            height: 12px;
+            border-radius: 999px;
+            background: #eef2ff;
+            border: 1px solid #dbeafe;
+            overflow: hidden;
+        }
+        .chart-fill-attendance {
+            height: 100%;
+            background: linear-gradient(90deg, #22c55e, #16a34a);
+        }
+        .chart-fill-leave {
+            height: 100%;
+            background: linear-gradient(90deg, #f59e0b, #d97706);
+        }
+        .chart-value { font-size: 12px; font-weight: 700; color: #111827; }
+        .tag {
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 999px;
+            padding: 3px 8px;
+            width: fit-content;
+        }
+        .tag.high { background: #dcfce7; color: #166534; }
+        .tag.low { background: #fee2e2; color: #991b1b; }
+        .tag.na { background: #f3f4f6; color: #6b7280; }
+        .empty-line { font-size: 13px; color: #6b7280; padding: 6px 0; }
+        @media (max-width: 900px) {
+            .chart-row { grid-template-columns: 1fr; gap: 8px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="top-header">
+        <div class="header-left">
+            <a href="../index.html" class="logo-brand">
+                <img src="../assets/logo.png" alt="OfficePulse Logo" class="logo-img">
+                <div class="nav-logo">
+                    <h2>OfficePulse</h2>
+                </div>
+            </a>
+        </div>
+        <div class="header-right">
+            <div class="header-badge">Admin Panel</div>
+            <span class="user-info">Loading...</span>
+            <div class="profile-menu-container">
+                <div class="avatar" id="userAvatar" onclick="toggleProfileMenu()">?</div>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <a href="../admin/profile.html">Profile</a>
+                    <a href="../admin/admin-login.html">Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="dashboard">
+        <nav class="sidebar">
+            <h2>Menu</h2>
+            <ul>
+                <li><a href="admin-dashboard.html">Dashboard</a></li>
+                <li><a href="admin-dashboard.html">Manage Profiles</a></li>
+                <li><a href="admin-dashboard.html">Attendance Monitor</a></li>
+                <li><a href="leave.html">Leave Approvals</a></li>
+                <li><a href="reports.html" class="active">Reports</a></li>
+                <li><a href="profile.html">Profile</a></li>
+            </ul>
+        </nav>
+
+        <main class="content">
+            <div class="main-content">
+                <div class="admin-reports">
+                    <div class="report-toolbar">
+                        <label for="adminReportMonth">Report Month</label>
+                        <input type="month" id="adminReportMonth">
+                    </div>
+
+                    <div id="adminReportState" class="report-state">Loading admin reports...</div>
+
+                    <section class="role-cards">
+                        <div class="role-card">
+                            <div class="role-label">Admins</div>
+                            <div class="role-value" id="roleAdminCount">0</div>
+                        </div>
+                        <div class="role-card">
+                            <div class="role-label">Managers</div>
+                            <div class="role-value" id="roleManagerCount">0</div>
+                        </div>
+                        <div class="role-card">
+                            <div class="role-label">Employees</div>
+                            <div class="role-value" id="roleEmployeeCount">0</div>
+                        </div>
+                    </section>
+
+                    <section class="section-card">
+                        <h3>Department Attendance Comparison</h3>
+                        <div id="deptAttendanceChart" class="chart-list">
+                            <div class="empty-line">Loading...</div>
+                        </div>
+                    </section>
+
+                    <section class="section-card">
+                        <h3>Department Leave Frequency (Approved Leave Days)</h3>
+                        <div id="deptLeaveChart" class="chart-list">
+                            <div class="empty-line">Loading...</div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <footer class="minimal-footer">
+        <div class="footer-content">
+            <div class="footer-logo">
+                <img src="../assets/whitelogo.png" alt="OfficePulse Logo" class="footer-logo-img">
+            </div>
+            <nav class="footer-nav">
+                <a href="#" class="nav-link">About</a>
+                <a href="#" class="nav-link">Services</a>
+                <a href="#" class="nav-link">Contact</a>
+                <a href="#" class="nav-link">Privacy</a>
+            </nav>
+            <div class="footer-social">
+                <a href="#" class="social-link">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path></svg>
+                </a>
+                <a href="#" class="social-link">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                </a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>© 2026 OfficePulse. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="../assets/reports.js"></script>
+</body>
+</html>

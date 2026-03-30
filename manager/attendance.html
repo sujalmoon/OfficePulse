@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance - OfficePulse</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <header class="top-header">
+        <div class="header-left">
+            <a href="../index.html" class="logo-brand">
+                <img src="../assets/logo.png" alt="OfficePulse Logo" class="logo-img">
+                <div class="nav-logo">
+                <h2>OfficePulse</h2>
+            </div>
+            </a>
+        </div>
+        <div class="header-right">
+            <div class="header-badge">Manager Panel</div>
+            <span class="user-info">Loading...</span>
+            <div class="profile-menu-container">
+                <div class="avatar" id="userAvatar" onclick="toggleProfileMenu()">?</div>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <a href="profile.html">Profile</a>
+                    <a href="manager_login.html">Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <div class="dashboard">
+        <nav class="sidebar">
+            <h2>Menu</h2>
+            <ul>
+                <li><a href="manager-dashboard.html">Dashboard</a></li>
+                <li class="active"><a href="attendance.html">Attendance</a></li>
+                <li><a href="team-status.html">Team Status</a></li>
+                <li><a href="reports.html">Reports</a></li>
+                <li><a href="leave-requests.html">Leave Requests</a></li>
+                <li><a href="profile.html">Profile</a></li>
+            </ul>
+        </nav>
+
+        <main class="content">
+            <div class="main-content">
+                <h2>Mark Your Attendance</h2>
+                
+                <div class="attendance-status-card">
+                        <div class="status-header">
+                            <div class="status-icon">
+                                <svg width="32" height="32" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <div class="status-label">Today's Status</div>
+                                <div id="statusText" class="status-value">Loading...</div>
+                            </div>
+                            <div class="live-indicator">
+                                <span class="live-dot"></span>
+                                <span class="live-text">LIVE</span>
+                            </div>
+                        </div>
+                        
+                        <div class="time-grid">
+                            <div class="time-item">
+                                <span class="time-label">Date</span>
+                                <span id="currentDate" class="time-value">--</span>
+                            </div>
+                            <div class="time-item">
+                                <span class="time-label">Time</span>
+                                <span id="currentTime" class="time-value">--</span>
+                            </div>
+                            <div class="time-item">
+                                <span class="time-label">Check-in</span>
+                                <span id="checkInTime" class="time-value success">--</span>
+                            </div>
+                            <div class="time-item">
+                                <span class="time-label">Check-out</span>
+                                <span id="checkOutTime" class="time-value">--</span>
+                            </div>
+                        </div>
+                        
+                        <div class="attendance-actions">
+                            <button class="btn btn-success" id="checkInBtn" onclick="openAttendanceModal('Check-In')">✓ Check In</button>
+                            <button class="btn btn-error" id="checkOutBtn" onclick="openAttendanceModal('Check-Out')" disabled>✗ Check Out</button>
+                        </div>
+                </div>
+                
+                <div class="card" style="margin-top: 2rem;">
+                    <h3>Recent Attendance History</h3>
+                    <div class="recent-attendance-list" id="recentAttendanceList">
+                        <div class="loading-state">
+                            <p>Loading recent attendance...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="faceModal" class="modal" style="display:none; background: rgba(0,0,0,0.9); z-index: 9999;">
+                <div class="modal-content" style="max-width: 500px; text-align: center; border-radius: 20px;">
+                    <span class="close" onclick="closeFaceModal()">&times;</span>
+                    <h3 id="modalTitle">Biometric Verification</h3>
+                    
+                    <div style="position: relative; width: 320px; height: 240px; margin: 20px auto; background: #000; border-radius: 15px; overflow: hidden; border: 3px solid #3498db;">
+                        <video id="webcam" autoplay playsinline style="width: 100%; height: 100%; object-fit: cover;"></video>
+                        <canvas id="canvas" style="display: none;"></canvas>
+                        <div class="scan-line"></div>
+                    </div>
+
+                    <p id="aiStatus" style="font-weight: bold; color: #3498db;">⚡ Initializing AI...</p>
+                    <p id="gpsStatus" style="font-size: 0.85rem; color: #666;">📍 Waiting for GPS...</p>
+
+                    <button id="finalSubmitBtn" class="btn btn-primary" disabled onclick="handleFinalAttendance()" style="width: 100%; margin-top: 15px;">
+                        Confirm & Capture Snapshot
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+<footer class="minimal-footer">
+    <div class="footer-content">
+        <div class="footer-logo">
+            <img src="../assets/whitelogo.png" alt="OfficePulse Logo" class="footer-logo-img">
+        </div>
+        <nav class="footer-nav">
+            <a href="#" class="nav-link">About</a>
+            <a href="#" class="nav-link">Services</a>
+            <a href="#" class="nav-link">Contact</a>
+            <a href="#" class="nav-link">Privacy</a>
+        </nav>
+        <div class="footer-social">
+            <a href="#" class="social-link">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path></svg>
+            </a>
+            <a href="#" class="social-link">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+            </a>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <p>© 2026 OfficePulse. All rights reserved.</p>
+    </div>
+</footer>
+
+    <script src="../assets/script.js"></script>
+    
+    <script>
+        function updateLiveStatus() {
+            const now = new Date();
+            document.getElementById('currentDate').textContent = now.toLocaleDateString();
+            document.getElementById('currentTime').textContent = now.toLocaleTimeString();
+        }
+        
+        async function loadTodayStatus() {
+            try {
+                const { user, profile } = await getCurrentSessionProfile();
+                if (!user) return;
+                const companyId = requireCompanyId(profile);
+                
+                const today = new Date().toISOString().split('T')[0];
+                const { data: attendance, error } = await withCompanyScope(
+                    supabaseClient
+                        .from('attendance')
+                        .select('*')
+                        .eq('user_id', user.id)
+                        .eq('date', today),
+                    companyId
+                ).single();
+                
+                const statusText = document.getElementById('statusText');
+                const checkInBtn = document.getElementById('checkInBtn');
+                const checkOutBtn = document.getElementById('checkOutBtn');
+                const checkInTime = document.getElementById('checkInTime');
+                const checkOutTime = document.getElementById('checkOutTime');
+                
+                if (attendance) {
+                    statusText.textContent = attendance.status;
+                    
+                    if (attendance.check_in) {
+                        checkInTime.textContent = new Date(attendance.check_in).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                        checkInBtn.disabled = true;
+                        checkInBtn.textContent = '✓ Checked In';
+                        checkOutBtn.disabled = false;
+                    }
+                    
+                    if (attendance.check_out) {
+                        checkOutTime.textContent = new Date(attendance.check_out).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                        checkOutBtn.disabled = true;
+                        checkOutBtn.textContent = '✓ Checked Out';
+                    }
+                } else {
+                    statusText.textContent = 'Not Checked In';
+                    statusText.style.color = 'var(--warning-600)';
+                }
+            } catch (error) {
+                console.error('Error loading today status:', error);
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            updateLiveStatus();
+            setInterval(updateLiveStatus, 1000);
+            setTimeout(() => {
+                loadTodayStatus();
+                loadRecentAttendance();
+            }, 500);
+        });
+        
+        async function loadRecentAttendance() {
+            try {
+                const { user, profile } = await getCurrentSessionProfile();
+                if (!user) return;
+                const companyId = requireCompanyId(profile);
+                
+                const { data: records, error } = await withCompanyScope(
+                    supabaseClient
+                        .from('attendance')
+                        .select('*')
+                        .eq('user_id', user.id)
+                        .order('date', { ascending: false })
+                        .limit(7),
+                    companyId
+                );
+                
+                const container = document.getElementById('recentAttendanceList');
+                
+                if (!records || records.length === 0) {
+                    container.innerHTML = '<div class="loading-state"><p>No recent attendance records</p></div>';
+                    return;
+                }
+                
+                container.innerHTML = records.map(record => {
+                    const date = new Date(record.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                    const checkIn = record.check_in ? new Date(record.check_in).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '--';
+                    const checkOut = record.check_out ? new Date(record.check_out).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '--';
+                    
+                    return `
+                        <div class="recent-attendance-item">
+                            <div class="attendance-date">${date}</div>
+                            <div class="attendance-times">
+                                <div class="time-in">In: ${checkIn}</div>
+                                <div class="time-out">Out: ${checkOut}</div>
+                            </div>
+                            <div class="attendance-photos">
+                                ${record.check_in_photo ? `<img src="${record.check_in_photo}" class="mini-photo" onclick="viewPhoto('${record.check_in_photo}')" title="Check-in photo">` : ''}
+                                ${record.check_out_photo ? `<img src="${record.check_out_photo}" class="mini-photo" onclick="viewPhoto('${record.check_out_photo}')" title="Check-out photo">` : ''}
+                            </div>
+                            <div class="status-badge ${record.status.toLowerCase()}">${record.status}</div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                console.error('Error loading recent attendance:', error);
+            }
+        }
+        
+        function viewPhoto(photoUrl) {
+            const modal = document.createElement('div');
+            modal.className = 'photo-modal';
+            modal.innerHTML = `
+                <div class="photo-modal-content">
+                    <span class="photo-close" onclick="this.parentElement.parentElement.remove()">&times;</span>
+                    <img src="${photoUrl}" alt="Attendance photo" class="full-photo">
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+    </script>
+</body>
+</html>

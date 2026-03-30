@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Directory - OfficePulse</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.js"></script>
+    <script src="../assets/script.js"></script>
+</head>
+<body>
+    <header class="top-header">
+        <div class="header-left">
+            <h1>OfficePulse Employee Panel</h1>
+        </div>
+        <div class="header-right">
+            <span class="user-info">Loading...</span>
+            <div class="profile-menu-container">
+                <div class="avatar" id="userAvatar" onclick="toggleProfileMenu()">?</div>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <a href="profile.html">Profile</a>
+                    <a href="employee-login.html" onclick="sessionStorage.clear(); localStorage.clear();">Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="dashboard">
+        <nav class="sidebar">
+            <h2>Menu</h2>
+            <ul>
+                <li><a href="employee-dashboard.html">Dashboard</a></li>
+                <li><a href="attendance.html">Mark Attendance</a></li>
+                <li><a href="employee-directory.html" class="active">Employee Directory</a></li>
+                <li><a href="leave-requests.html">Request Leave</a></li>
+                <li><a href="reports.html">My Report</a></li>
+                <li><a href="profile.html">Profile</a></li>
+            </ul>
+        </nav>
+
+        <main class="content">
+            <div class="main-content">
+
+                <div class="welcome-banner">
+                    <div class="welcome-text">
+                        <h2>Employee Directory</h2>
+                        <p>Find and contact your colleagues.</p>
+                    </div>
+                </div>
+
+                <!-- Stats -->
+                <div class="cards" style="margin-bottom:1.5rem;">
+                    <div class="analytics-card">
+                        <div class="card-icon-wrapper"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+                        <div class="card-title">Total Employees</div>
+                        <div class="card-value" id="statTotal">—</div>
+                    </div>
+                    <div class="analytics-card">
+                        <div class="card-icon-wrapper success"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+                        <div class="card-title">Present Today</div>
+                        <div class="card-value" id="statPresent">—</div>
+                    </div>
+                    <div class="analytics-card">
+                        <div class="card-icon-wrapper warning"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+                        <div class="card-title">Absent Today</div>
+                        <div class="card-value" id="statAbsent">—</div>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="filter-controls" style="margin-bottom:1.5rem;">
+                    <div class="form-group" style="margin:0;flex:2;min-width:200px;">
+                        <input type="text" id="dirSearch" placeholder="Search by name, email or department..." style="width:100%;">
+                    </div>
+                    <div class="form-group" style="margin:0;min-width:160px;">
+                        <select id="dirDeptFilter">
+                            <option value="all">All Departments</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin:0;min-width:160px;">
+                        <select id="dirStatusFilter">
+                            <option value="all">All Status</option>
+                            <option value="present">Present Today</option>
+                            <option value="absent">Absent Today</option>
+                        </select>
+                    </div>
+                    <button class="btn-secondary" onclick="renderDirectory()">Search</button>
+                </div>
+
+                <div style="margin-bottom:0.75rem;font-size:0.875rem;color:var(--text-secondary);">
+                    Showing <strong id="dirCount">0</strong> employees
+                </div>
+
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Department</th>
+                                <th>Email</th>
+                                <th>Shift</th>
+                                <th>Today's Status</th>
+                                <th>Check In</th>
+                                <th>Check Out</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dirTableBody">
+                            <tr><td colspan="8" style="text-align:center;padding:2rem;color:#888;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <footer class="bottom-footer">
+                <div class="footer-content">
+                    <p>&copy; 2026 OfficePulse. All rights reserved.</p>
+                    <div class="footer-links">
+                        <a href="#">Privacy Policy</a>
+                        <a href="#">Terms of Service</a>
+                    </div>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Detail Modal -->
+    <div id="dirDetailModal" class="modal" style="display:none;">
+        <div class="modal-content" style="max-width:520px;">
+            <div class="modal-header">
+                <h2>Employee Details</h2>
+                <span class="close" onclick="document.getElementById('dirDetailModal').style.display='none'">&times;</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;">
+                <img id="dirDetailPhoto" src="" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid var(--primary);flex-shrink:0;">
+                <div>
+                    <div style="font-size:1.2rem;font-weight:700;" id="dirDetailName"></div>
+                    <div id="dirDetailStatusBadge" style="margin-top:4px;"></div>
+                </div>
+            </div>
+            <div class="emp-detail-grid">
+                <div class="emp-detail-row"><span class="emp-detail-label">Department</span><span id="dirDetailDept"></span></div>
+                <div class="emp-detail-row"><span class="emp-detail-label">Email</span><span id="dirDetailEmail"></span></div>
+                <div class="emp-detail-row"><span class="emp-detail-label">Shift</span><span id="dirDetailShift"></span></div>
+                <div class="emp-detail-row"><span class="emp-detail-label">Check In</span><span id="dirDetailCheckIn"></span></div>
+                <div class="emp-detail-row"><span class="emp-detail-label">Check Out</span><span id="dirDetailCheckOut"></span></div>
+                <div class="emp-detail-row"><span class="emp-detail-label">Hours Worked</span><span id="dirDetailHours"></span></div>
+            </div>
+            <div style="margin-top:1.5rem;">
+                <a id="dirDetailMailBtn" href="#" class="btn-primary" style="text-decoration:none;">&#9993; Send Email</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let _allMembers = [];
+        let _attendanceMap = new Map();
+
+        async function loadDirectory() {
+            try {
+                const { profile: sessionProfile } = await getCurrentSessionProfile();
+                const companyId = requireCompanyId(sessionProfile);
+                const today = new Date().toISOString().split('T')[0];
+
+                const [{ data: profiles, error: pErr }, { data: attendance, error: aErr }] = await Promise.all([
+                    withCompanyScope(
+                        supabaseClient.from('profiles')
+                            .select('id, full_name, email, role, department, shift_start, shift_end, profile_photo_url')
+                            .eq('role', 'employee')
+                            .order('full_name'),
+                        companyId
+                    ),
+                    withCompanyScope(
+                        supabaseClient.from('attendance')
+                            .select('user_id, check_in, check_out, hours_worked')
+                            .eq('date', today),
+                        companyId
+                    )
+                ]);
+
+                if (pErr) throw pErr;
+                if (aErr) throw aErr;
+
+                _allMembers = profiles || [];
+                _attendanceMap = new Map((attendance || []).map(a => [a.user_id, a]));
+
+                const depts = [...new Set(_allMembers.map(p => p.department).filter(Boolean))].sort();
+                const deptSelect = document.getElementById('dirDeptFilter');
+                depts.forEach(d => {
+                    const opt = document.createElement('option');
+                    opt.value = d; opt.textContent = d;
+                    deptSelect.appendChild(opt);
+                });
+
+                const present = _allMembers.filter(p => _attendanceMap.has(p.id)).length;
+                document.getElementById('statTotal').textContent = _allMembers.length;
+                document.getElementById('statPresent').textContent = present;
+                document.getElementById('statAbsent').textContent = _allMembers.length - present;
+
+                renderDirectory();
+            } catch (err) {
+                document.getElementById('dirTableBody').innerHTML = `<tr><td colspan="8" style="text-align:center;color:red;padding:2rem;">Error: ${err.message}</td></tr>`;
+            }
+        }
+
+        function renderDirectory() {
+            const search = document.getElementById('dirSearch').value.trim().toLowerCase();
+            const dept = document.getElementById('dirDeptFilter').value;
+            const status = document.getElementById('dirStatusFilter').value;
+
+            const filtered = _allMembers.filter(p => {
+                const isPresent = _attendanceMap.has(p.id);
+                if (dept !== 'all' && p.department !== dept) return false;
+                if (status === 'present' && !isPresent) return false;
+                if (status === 'absent' && isPresent) return false;
+                if (search) {
+                    if (!`${p.full_name} ${p.email} ${p.department || ''}`.toLowerCase().includes(search)) return false;
+                }
+                return true;
+            });
+
+            document.getElementById('dirCount').textContent = filtered.length;
+
+            if (!filtered.length) {
+                document.getElementById('dirTableBody').innerHTML = '<tr><td colspan="8" style="text-align:center;padding:2rem;color:#888;">No employees match your filters.</td></tr>';
+                return;
+            }
+
+            document.getElementById('dirTableBody').innerHTML = filtered.map(p => {
+                const a = _attendanceMap.get(p.id);
+                let statusLabel, statusClass;
+                if (a && a.check_in && !a.check_out) { statusLabel = 'Working'; statusClass = 'status-working'; }
+                else if (a && a.check_in && a.check_out) { statusLabel = 'Checked Out'; statusClass = 'status-checkedout'; }
+                else { statusLabel = 'Absent'; statusClass = 'status-absent'; }
+
+                const avatar = p.profile_photo_url
+                    ? `<img src="${p.profile_photo_url}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0;">`
+                    : `<div style="width:34px;height:34px;border-radius:50%;background:var(--primary-100,#f0e8df);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--primary);font-size:13px;flex-shrink:0;">${p.full_name.charAt(0).toUpperCase()}</div>`;
+
+                const checkIn = a?.check_in ? new Date(a.check_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
+                const checkOut = a?.check_out ? new Date(a.check_out).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
+
+                return `
+                    <tr>
+                        <td><div style="display:flex;align-items:center;gap:0.6rem;">${avatar}<span style="font-weight:500;">${p.full_name}</span></div></td>
+                        <td>${p.department || '—'}</td>
+                        <td style="font-size:13px;">${p.email}</td>
+                        <td style="font-size:13px;">${(p.shift_start && p.shift_end) ? `${p.shift_start} – ${p.shift_end}` : '—'}</td>
+                        <td><span class="emp-status-badge ${statusClass}">${statusLabel}</span></td>
+                        <td style="font-size:13px;">${checkIn}</td>
+                        <td style="font-size:13px;">${checkOut}</td>
+                        <td>
+                            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                                <a href="mailto:${p.email}?subject=OfficePulse" class="btn-secondary" style="padding:4px 10px;font-size:12px;text-decoration:none;">&#9993; Mail</a>
+                                <button class="btn-secondary" style="padding:4px 10px;font-size:12px;" onclick="openDirDetail('${p.id}')">View</button>
+                            </div>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function openDirDetail(id) {
+            const p = _allMembers.find(e => e.id === id);
+            if (!p) return;
+            const a = _attendanceMap.get(id);
+
+            let statusLabel, statusClass;
+            if (a && a.check_in && !a.check_out) { statusLabel = 'Working'; statusClass = 'status-working'; }
+            else if (a && a.check_in && a.check_out) { statusLabel = 'Checked Out'; statusClass = 'status-checkedout'; }
+            else { statusLabel = 'Absent'; statusClass = 'status-absent'; }
+
+            document.getElementById('dirDetailPhoto').src = p.profile_photo_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.full_name)}&size=128`;
+            document.getElementById('dirDetailName').textContent = p.full_name;
+            document.getElementById('dirDetailStatusBadge').innerHTML = `<span class="emp-status-badge ${statusClass}">${statusLabel}</span>`;
+            document.getElementById('dirDetailDept').textContent = p.department || '—';
+            document.getElementById('dirDetailEmail').textContent = p.email;
+            document.getElementById('dirDetailShift').textContent = (p.shift_start && p.shift_end) ? `${p.shift_start} → ${p.shift_end}` : '—';
+            document.getElementById('dirDetailCheckIn').textContent = a?.check_in ? new Date(a.check_in).toLocaleTimeString() : '—';
+            document.getElementById('dirDetailCheckOut').textContent = a?.check_out ? new Date(a.check_out).toLocaleTimeString() : '—';
+            document.getElementById('dirDetailHours').textContent = a?.hours_worked ? `${a.hours_worked} hrs` : '—';
+            document.getElementById('dirDetailMailBtn').href = `mailto:${p.email}?subject=OfficePulse`;
+
+            document.getElementById('dirDetailModal').style.display = 'flex';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('dirSearch').addEventListener('input', renderDirectory);
+            document.getElementById('dirDeptFilter').addEventListener('change', renderDirectory);
+            document.getElementById('dirStatusFilter').addEventListener('change', renderDirectory);
+            setTimeout(loadDirectory, 500);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - OfficePulse</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        .manager-reports {
+            display: grid;
+            gap: 18px;
+        }
+
+        .manager-toolbar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 14px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+
+        .toolbar-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .toolbar-group label {
+            font-size: 12px;
+            color: #6b7280;
+            font-weight: 600;
+        }
+
+        .toolbar-group input {
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 14px;
+        }
+
+        .report-state {
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        .report-state.error {
+            color: #b91c1c;
+        }
+
+        .team-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+        }
+
+        .kpi-card {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+
+        .kpi-label {
+            font-size: 13px;
+            color: #6b7280;
+            margin-bottom: 8px;
+        }
+
+        .kpi-value {
+            font-size: 30px;
+            font-weight: 700;
+            color: #111827;
+            line-height: 1;
+        }
+
+        .section-card {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+
+        .section-card h3 {
+            margin: 0 0 12px 0;
+            color: #111827;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 640px;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #eef2f7;
+            text-align: left;
+            font-size: 13px;
+            color: #1f2937;
+            vertical-align: middle;
+        }
+
+        .data-table th {
+            color: #e0dac6;
+            font-weight: 700;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .percent-cell {
+            min-width: 220px;
+        }
+
+        .bar-track {
+            width: 100%;
+            height: 10px;
+            background: #eef2ff;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid #dbeafe;
+            margin-top: 6px;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #2563eb);
+        }
+
+        .rank-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            display: inline-block;
+        }
+
+        .rank-badge.best {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .rank-badge.worst {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-pill {
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-weight: 700;
+            text-transform: capitalize;
+            display: inline-block;
+        }
+
+        .status-pill.pending {
+            background: #fff7ed;
+            color: #9a3412;
+        }
+
+        .status-pill.approved {
+            background: #ecfdf5;
+            color: #166534;
+        }
+
+        .status-pill.rejected {
+            background: #fef2f2;
+            color: #991b1b;
+        }
+
+        .self-grid {
+            display: grid;
+            gap: 14px;
+        }
+
+        .self-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 10px;
+        }
+
+        .self-card {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 12px;
+        }
+
+        .self-card .label {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 7px;
+        }
+
+        .self-card .value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #111827;
+            line-height: 1;
+        }
+
+        .calendar-head,
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 7px;
+        }
+
+        .calendar-head div {
+            text-align: center;
+            font-size: 11px;
+            color: #6b7280;
+            font-weight: 700;
+        }
+
+        .day-cell {
+            min-height: 58px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+            background: #fff;
+            padding: 6px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .day-cell.empty {
+            border: none;
+            background: transparent;
+        }
+
+        .day-cell.present { background: #dcfce7; border-color: #16a34a; }
+        .day-cell.absent { background: #fee2e2; border-color: #dc2626; }
+        .day-cell.warning { background: #fef3c7; border-color: #d97706; }
+        .day-cell.leave { background: #e0f2fe; border-color: #0284c7; }
+        .day-cell.weekend { background: #f8fafc; }
+        .day-cell.today { box-shadow: inset 0 0 0 2px #111827; }
+
+        .day-status {
+            font-size: 10px;
+            font-weight: 700;
+            color: #374151;
+        }
+
+        .legend {
+            margin-top: 10px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: #4b5563;
+        }
+
+        .dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+            display: inline-block;
+            margin-right: 5px;
+        }
+
+        .dot.present { background: #dcfce7; border-color: #16a34a; }
+        .dot.absent { background: #fee2e2; border-color: #dc2626; }
+        .dot.warning { background: #fef3c7; border-color: #d97706; }
+        .dot.leave { background: #e0f2fe; border-color: #0284c7; }
+
+        .trend-chart {
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            align-items: end;
+            gap: 8px;
+            min-height: 180px;
+        }
+
+        .bar-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .bar-wrap {
+            width: 100%;
+            max-width: 40px;
+            height: 130px;
+            border-radius: 8px;
+            background: #eef2ff;
+            border: 1px solid #dbeafe;
+            display: flex;
+            align-items: flex-end;
+            overflow: hidden;
+        }
+
+        .bar-fill-self {
+            width: 100%;
+            background: linear-gradient(180deg, #60a5fa, #2563eb);
+        }
+
+        .bar-label {
+            font-size: 10px;
+            color: #64748b;
+            font-weight: 700;
+        }
+
+        .bar-value {
+            font-size: 10px;
+            color: #1f2937;
+            font-weight: 700;
+        }
+
+        @media (max-width: 768px) {
+            .day-cell {
+                min-height: 50px;
+                font-size: 11px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="top-header">
+        <div class="header-left">
+            <a href="../index.html" class="logo-brand">
+                <img src="../assets/logo.png" alt="OfficePulse Logo" class="logo-img">
+                <div class="nav-logo">
+                <h2>OfficePulse</h2>
+            </div>
+            </a>
+        </div>
+        <div class="header-right">
+            <div class="header-badge">Manager Panel</div>
+            <span class="user-info">Loading...</span>
+            <div class="profile-menu-container">
+                <div class="avatar" id="userAvatar" onclick="toggleProfileMenu()">?</div>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <a href="profile.html">Profile</a>
+                    <a href="manager_login.html">Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="dashboard">
+        <nav class="sidebar">
+            <h2>Menu</h2>
+            <ul>
+                <li><a href="manager-dashboard.html">Dashboard</a></li>
+                <li><a href="attendance.html">Attendance</a></li>
+                <li><a href="team-status.html">Team Status</a></li>
+                <li class="active"><a href="reports.html">Reports</a></li>
+                <li><a href="leave-requests.html">Leave Requests</a></li>
+                <li><a href="profile.html">Profile</a></li>
+            </ul>
+        </nav>
+
+        <main class="content">
+            <div class="main-content">
+                <div class="manager-reports">
+                    <div class="manager-toolbar">
+                        <div class="toolbar-group">
+                            <label for="managerSnapshotDate">Team Snapshot Date</label>
+                            <input type="date" id="managerSnapshotDate">
+                        </div>
+                        <div class="toolbar-group">
+                            <label for="managerTeamMonth">Team Attendance Month</label>
+                            <input type="month" id="managerTeamMonth">
+                        </div>
+                        <div class="toolbar-group">
+                            <label for="managerSelfMonth">My Report Month</label>
+                            <input type="month" id="managerSelfMonth">
+                        </div>
+                    </div>
+
+                    <div id="managerReportState" class="report-state">Loading manager report...</div>
+
+                    <section class="team-cards">
+                        <div class="kpi-card">
+                            <div class="kpi-label">Total Employees</div>
+                            <div class="kpi-value" id="teamTotalEmployees">0</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Present</div>
+                            <div class="kpi-value" id="teamPresentCount">0</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Absent</div>
+                            <div class="kpi-value" id="teamAbsentCount">0</div>
+                        </div>
+                    </section>
+
+                    <section class="section-card">
+                        <h3>Team Attendance Percentage</h3>
+                        <div class="table-scroll">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Attendance %</th>
+                                        <th>Present Eq.</th>
+                                        <th>Working Days</th>
+                                        <th>Tag</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="teamAttendanceTableBody">
+                                    <tr><td colspan="5">Loading...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="section-card">
+                        <h3>Team Leave History</h3>
+                        <div class="table-scroll">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Date</th>
+                                        <th>Reason</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="teamLeaveTableBody">
+                                    <tr><td colspan="4">Loading...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="section-card">
+                        <h3 id="managerSelfReportTitle">My Self Report</h3>
+                        <div id="managerSelfState" class="report-state">Loading self report...</div>
+
+                        <div class="self-grid">
+                            <div class="self-cards">
+                                <div class="self-card">
+                                    <div class="label">Working Days</div>
+                                    <div class="value" id="selfWorkingDaysCount">0</div>
+                                </div>
+                                <div class="self-card">
+                                    <div class="label">Present Days</div>
+                                    <div class="value" id="selfPresentDaysCount">0</div>
+                                </div>
+                                <div class="self-card">
+                                    <div class="label">Absent Days</div>
+                                    <div class="value" id="selfAbsentDaysCount">0</div>
+                                </div>
+                                <div class="self-card">
+                                    <div class="label">Late / Half-day</div>
+                                    <div class="value" id="selfLateHalfCount">0</div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="calendar-head">
+                                    <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+                                </div>
+                                <div class="calendar-grid" id="managerSelfCalendarGrid"></div>
+                                <div class="legend">
+                                    <span><span class="dot present"></span>Present</span>
+                                    <span><span class="dot absent"></span>Absent</span>
+                                    <span><span class="dot warning"></span>Late/Half-day</span>
+                                    <span><span class="dot leave"></span>Approved Leave</span>
+                                </div>
+                            </div>
+
+                            <div class="self-cards">
+                                <div class="self-card">
+                                    <div class="label">Pending Leaves</div>
+                                    <div class="value" id="selfPendingLeaves">0</div>
+                                </div>
+                                <div class="self-card">
+                                    <div class="label">Approved Leaves</div>
+                                    <div class="value" id="selfApprovedLeaves">0</div>
+                                </div>
+                                <div class="self-card">
+                                    <div class="label">Rejected Leaves</div>
+                                    <div class="value" id="selfRejectedLeaves">0</div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <h4 style="margin:0 0 8px 0; color:#111827;">Attendance Trend (Month-wise %)</h4>
+                                <div class="trend-chart" id="managerSelfTrendChart"></div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+<footer class="minimal-footer">
+    <div class="footer-content">
+        <div class="footer-logo">
+            <img src="../assets/whitelogo.png" alt="OfficePulse Logo" class="footer-logo-img">
+        </div>
+        <nav class="footer-nav">
+            <a href="#" class="nav-link">About</a>
+            <a href="#" class="nav-link">Services</a>
+            <a href="#" class="nav-link">Contact</a>
+            <a href="#" class="nav-link">Privacy</a>
+        </nav>
+        <div class="footer-social">
+            <a href="#" class="social-link">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path></svg>
+            </a>
+            <a href="#" class="social-link">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+            </a>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <p>© 2026 OfficePulse. All rights reserved.</p>
+    </div>
+</footer>
+
+    <script src="../assets/script.js"></script>
+    <script src="../assets/reports.js"></script>
+</body>
+</html>

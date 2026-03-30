@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Reports - OfficePulse</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        .reports-shell {
+            display: grid;
+            gap: 20px;
+        }
+
+        .reports-topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .reports-topbar h2 {
+            margin: 0;
+        }
+
+        .month-picker-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+
+        #reportMonth {
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 14px;
+        }
+
+        .report-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+        }
+
+        .report-card {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+
+        .report-card .label {
+            color: #6b7280;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .report-card .value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #111827;
+            line-height: 1;
+        }
+
+        .report-card .sub {
+            margin-top: 8px;
+            color: #6b7280;
+            font-size: 12px;
+        }
+
+        .calendar-card,
+        .trend-card,
+        .leave-card {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+
+        .section-title {
+            margin: 0 0 14px 0;
+            font-size: 18px;
+            color: #111827;
+        }
+
+        .calendar-grid,
+        .calendar-head {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .calendar-head div {
+            text-align: center;
+            font-size: 12px;
+            color: #6b7280;
+            font-weight: 600;
+            padding: 6px 0;
+        }
+
+        .day-cell {
+            min-height: 72px;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 8px;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            background: #fff;
+        }
+
+        .day-cell.empty {
+            border: none;
+            background: transparent;
+        }
+
+        .day-cell.weekend {
+            background: #f9fafb;
+        }
+
+        .day-cell.present {
+            background: #dcfce7;
+            border-color: #16a34a;
+        }
+
+        .day-cell.absent {
+            background: #fee2e2;
+            border-color: #dc2626;
+        }
+
+        .day-cell.warning {
+            background: #fef3c7;
+            border-color: #d97706;
+        }
+
+        .day-cell.leave {
+            background: #e0f2fe;
+            border-color: #0284c7;
+        }
+
+        .day-cell.today {
+            box-shadow: inset 0 0 0 2px #111827;
+        }
+
+        .day-status {
+            font-size: 10px;
+            font-weight: 700;
+            color: #374151;
+        }
+
+        .legend {
+            margin-top: 14px;
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: #4b5563;
+        }
+
+        .legend-item {
+            display: inline-flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+        }
+
+        .dot.present { background: #dcfce7; border-color: #16a34a; }
+        .dot.absent { background: #fee2e2; border-color: #dc2626; }
+        .dot.warning { background: #fef3c7; border-color: #d97706; }
+        .dot.leave { background: #e0f2fe; border-color: #0284c7; }
+
+        .trend-chart {
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 10px;
+            align-items: end;
+            min-height: 220px;
+            padding: 10px 0;
+        }
+
+        .bar-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .bar-wrap {
+            width: 100%;
+            max-width: 44px;
+            height: 150px;
+            background: #eef2ff;
+            border-radius: 8px;
+            display: flex;
+            align-items: flex-end;
+            overflow: hidden;
+            border: 1px solid #dbeafe;
+        }
+
+        .bar-fill {
+            width: 100%;
+            background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+            border-radius: 8px 8px 0 0;
+            transition: height 0.3s ease;
+        }
+
+        .bar-label {
+            font-size: 11px;
+            color: #6b7280;
+            font-weight: 600;
+        }
+
+        .bar-value {
+            font-size: 11px;
+            color: #1f2937;
+            font-weight: 700;
+        }
+
+        .leave-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+        }
+
+        .leave-box {
+            border-radius: 10px;
+            padding: 14px;
+            color: #111827;
+            border: 1px solid transparent;
+        }
+
+        .leave-box.pending {
+            background: #fff7ed;
+            border-color: #fdba74;
+        }
+
+        .leave-box.approved {
+            background: #ecfdf5;
+            border-color: #86efac;
+        }
+
+        .leave-box.rejected {
+            background: #fef2f2;
+            border-color: #fca5a5;
+        }
+
+        .leave-box .title {
+            font-size: 13px;
+            color: #4b5563;
+            margin-bottom: 8px;
+        }
+
+        .leave-box .count {
+            font-size: 28px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .state-msg {
+            font-size: 14px;
+            color: #6b7280;
+            margin-top: 6px;
+        }
+
+        .state-msg.error {
+            color: #b91c1c;
+        }
+
+        @media (max-width: 768px) {
+            .day-cell {
+                min-height: 58px;
+                padding: 6px;
+                font-size: 12px;
+            }
+
+            .trend-chart {
+                overflow-x: auto;
+                grid-template-columns: repeat(12, minmax(36px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="top-header">
+        <div class="header-left">
+            <h1>OfficePulse Employee Panel</h1>
+        </div>
+        <div class="header-right">
+            <span class="user-info">Employee</span>
+            <div class="profile-menu-container">
+                <div class="avatar" id="userAvatar" onclick="toggleProfileMenu()">?</div>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <a href="profile.html">Profile</a>
+                    <a href="#">Change Password</a>
+                    <a href="../index.html">Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="dashboard">
+        <nav class="sidebar">
+            <h2>Menu</h2>
+            <ul>
+                <li><a href="employee-dashboard.html">Dashboard</a></li>
+                <li><a href="attendance.html">Mark Attendance</a></li>
+                <li><a href="leave-requests.html">Request Leave</a></li>
+                <li><a href="reports.html">My Report</a></li>
+                <li><a href="profile.html">Profile</a></li>
+            </ul>
+        </nav>
+
+        <main class="content">
+            <div class="main-content">
+                <div class="reports-shell">
+                    <div class="reports-topbar">
+                        <h2 id="reportTitle">My Attendance Report</h2>
+                        <div class="month-picker-wrap">
+                            <label for="reportMonth">Month</label>
+                            <input type="month" id="reportMonth">
+                        </div>
+                    </div>
+
+                    <div id="reportState" class="state-msg">Loading report...</div>
+
+                    <div class="report-cards">
+                        <div class="report-card">
+                            <div class="label">Working Days</div>
+                            <div class="value" id="workingDaysCount">0</div>
+                            <div class="sub">Weekends excluded</div>
+                        </div>
+                        <div class="report-card">
+                            <div class="label">Present Days</div>
+                            <div class="value" id="presentDaysCount">0</div>
+                            <div class="sub">Present + Late + Half-day (0.5)</div>
+                        </div>
+                        <div class="report-card">
+                            <div class="label">Absent Days</div>
+                            <div class="value" id="absentDaysCount">0</div>
+                            <div class="sub">Excludes approved leaves</div>
+                        </div>
+                        <div class="report-card">
+                            <div class="label">Late / Half-day</div>
+                            <div class="value" id="lateHalfCount">0</div>
+                            <div class="sub">Marked yellow on calendar</div>
+                        </div>
+                    </div>
+
+                    <section class="calendar-card">
+                        <h3 class="section-title">Monthly Calendar View</h3>
+                        <div class="calendar-head">
+                            <div>Sun</div>
+                            <div>Mon</div>
+                            <div>Tue</div>
+                            <div>Wed</div>
+                            <div>Thu</div>
+                            <div>Fri</div>
+                            <div>Sat</div>
+                        </div>
+                        <div class="calendar-grid" id="calendarGrid"></div>
+                        <div class="legend">
+                            <span class="legend-item"><span class="dot present"></span> Present</span>
+                            <span class="legend-item"><span class="dot absent"></span> Absent</span>
+                            <span class="legend-item"><span class="dot warning"></span> Late / Half-day</span>
+                            <span class="legend-item"><span class="dot leave"></span> Approved Leave</span>
+                        </div>
+                    </section>
+
+                    <section class="leave-card">
+                        <h3 class="section-title">Leave History Summary</h3>
+                        <div class="leave-summary">
+                            <div class="leave-box pending">
+                                <div class="title">Pending Leaves</div>
+                                <div class="count" id="pendingLeaves">0</div>
+                            </div>
+                            <div class="leave-box approved">
+                                <div class="title">Approved Leaves</div>
+                                <div class="count" id="approvedLeaves">0</div>
+                            </div>
+                            <div class="leave-box rejected">
+                                <div class="title">Rejected Leaves</div>
+                                <div class="count" id="rejectedLeaves">0</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="trend-card">
+                        <h3 class="section-title">Attendance Trend (Month-wise %)</h3>
+                        <div class="trend-chart" id="trendChart"></div>
+                    </section>
+                </div>
+            </div>
+
+            <footer class="bottom-footer">
+                <div class="footer-content">
+                    <p>&copy; 2026 OfficePulse. All rights reserved.</p>
+                    <div class="footer-links">
+                        <a href="#">Privacy Policy</a>
+                        <a href="#">Terms of Service</a>
+                        <a href="#">Support</a>
+                    </div>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <script src="../assets/script.js"></script>
+    <script src="../assets/reports.js"></script>
+</body>
+</html>

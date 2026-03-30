@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mark Attendance - OfficePulse</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.js"></script>
+    <script src="../assets/script.js"></script>
+</head>
+<body>
+    <header class="top-header">
+        <div class="header-left">
+            <h1>OfficePulse Employee Panel</h1>
+        </div>
+        <div class="header-right">
+            <span class="user-info">Loading...</span>
+            <div class="profile-menu-container">
+                <div class="avatar" id="userAvatar" onclick="toggleProfileMenu()">?</div>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <a href="profile.html">Profile</a>
+                    <a href="#">Change Password</a>
+                    <a href="../index.html">Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <div class="dashboard">
+        <nav class="sidebar">
+            <h2>Menu</h2>
+            <ul>
+                <li><a href="employee-dashboard.html">Dashboard</a></li>
+                <li><a href="attendance.html">Mark Attendance</a></li>
+                <li><a href="leave-requests.html">Request Leave</a></li>
+                <li><a href="reports.html">My Report</a></li>
+                <li><a href="profile.html">Profile</a></li>
+            </ul>
+        </nav>
+
+       <main class="content">
+    <div class="main-content">
+        <h2>Mark Your Attendance</h2>
+        
+        <!-- Live Status Card -->
+        <div class="analytics-card live-status-card">
+            <div class="card-header">
+                <div class="card-icon success">
+                    <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="card-title">Today's Status</div>
+                    <div id="statusText" class="card-value" style="font-size: 1.5rem; color: var(--success-600);">Loading...</div>
+                </div>
+                <div class="live-indicator">
+                    <span class="live-dot"></span>
+                    <span class="live-text">LIVE</span>
+                </div>
+            </div>
+            
+            <div class="attendance-info">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin: var(--space-4) 0;">
+                    <div><strong>Date:</strong> <span id="currentDate">--</span></div>
+                    <div><strong>Time:</strong> <span id="currentTime">--</span></div>
+                    <div><strong>Check-in:</strong> <span id="checkInTime" style="color: var(--success-600);">--</span></div>
+                    <div><strong>Check-out:</strong> <span id="checkOutTime" style="color: var(--gray-400);">--</span></div>
+                </div>
+                
+                <!-- Today's Photos Preview -->
+                <div class="todays-photos" id="todaysPhotos" style="display: none;">
+                    <h4>Today's Photos</h4>
+                    <div class="photo-preview-grid">
+                        <div class="photo-preview" id="checkinPhotoPreview" style="display: none;">
+                            <img id="checkinImg" alt="Check-in photo">
+                            <span class="photo-label">Check-in</span>
+                        </div>
+                        <div class="photo-preview" id="checkoutPhotoPreview" style="display: none;">
+                            <img id="checkoutImg" alt="Check-out photo">
+                            <span class="photo-label">Check-out</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="attendance-buttons" style="display: flex; gap: var(--space-3); margin-top: var(--space-6);">
+                <button class="btn btn-success" id="checkInBtn" onclick="openAttendanceModal('Check-In')">✓ Check In</button>
+                <button class="btn btn-error" id="checkOutBtn" onclick="openAttendanceModal('Check-Out')" disabled>✗ Check Out</button>
+            </div>
+        </div>
+        
+        <div class="analytics-card">
+            <div class="card-header">
+                <div class="card-icon primary">
+                    <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm2-7h-1V2h-2v2H8V2H6v2H5c-1.1 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="card-title">Security Status</div>
+                    <div id="securityMsg" style="color: var(--gray-600); font-size: var(--font-size-sm);">GPS and AI verification active</div>
+                </div>
+            </div>
+            <p style="margin-top: 15px; color: var(--gray-600);">Our system uses photo capture and GPS location to verify your physical presence.</p>
+        </div>
+
+        <!-- Recent Attendance History -->
+        <div class="analytics-card">
+            <div class="card-header">
+                <div class="card-icon primary">
+                    <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M13,3A9,9 0 0,0 4,12H1L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3Z"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="card-title">Recent History</div>
+                </div>
+            </div>
+            
+            <div class="recent-attendance-list" id="recentAttendanceList">
+                <div class="loading-state">
+                    <div class="loading-spinner"></div>
+                    <p>Loading recent attendance...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+   <div id="faceModal" class="modal" style="display:none; background: rgba(0,0,0,0.9); z-index: 9999;">
+    <div class="modal-content" style="max-width: 500px; text-align: center; border-radius: 20px;">
+        <span class="close" onclick="closeFaceModal()">&times;</span>
+        <h3 id="modalTitle">Biometric Verification</h3>
+        
+        <div style="position: relative; width: 320px; height: 240px; margin: 20px auto; background: #000; border-radius: 15px; overflow: hidden; border: 3px solid #3498db;">
+            <video id="webcam" autoplay playsinline style="width: 100%; height: 100%; object-fit: cover;"></video>
+            <div class="scan-line"></div>
+        </div>
+
+        <p id="aiStatus" style="font-weight: bold; color: #3498db;">⚡ Initializing AI...</p>
+        <p id="gpsStatus" style="font-size: 0.85rem; color: #666;">📍 Waiting for GPS...</p>
+
+        <button id="finalSubmitBtn" class="btn btn-primary" disabled onclick="handleFinalAttendance()" style="width: 100%; margin-top: 15px;">
+            Confirm & Capture Snapshot
+        </button>
+    </div>
+</div>
+    
+    <script>
+        // Live status updates
+        function updateLiveStatus() {
+            const now = new Date();
+            document.getElementById('currentDate').textContent = now.toLocaleDateString();
+            document.getElementById('currentTime').textContent = now.toLocaleTimeString();
+        }
+        
+        // Load today's attendance status
+        async function loadTodayStatus() {
+            try {
+                const { user, profile } = await getCurrentSessionProfile();
+                if (!user) return;
+                const companyId = requireCompanyId(profile);
+                
+                const today = new Date().toISOString().split('T')[0];
+                const { data: attendance, error } = await withCompanyScope(
+                    supabaseClient
+                        .from('attendance')
+                        .select('*')
+                        .eq('user_id', user.id)
+                        .eq('date', today)
+                        .limit(1),
+                    companyId
+                ).maybeSingle();
+                
+                console.log('Today status query:', { today, user: user.id, attendance, error });
+                
+                const statusText = document.getElementById('statusText');
+                const checkInBtn = document.getElementById('checkInBtn');
+                const checkOutBtn = document.getElementById('checkOutBtn');
+                const checkInTime = document.getElementById('checkInTime');
+                const checkOutTime = document.getElementById('checkOutTime');
+                const todaysPhotos = document.getElementById('todaysPhotos');
+                
+                if (error) {
+                    console.error('Error loading today status:', error);
+                    return;
+                }
+                
+                if (attendance) {
+                    statusText.textContent = attendance.status;
+                    statusText.style.color = 'var(--success-600)';
+                    
+                    if (attendance.check_in) {
+                        checkInTime.textContent = new Date(attendance.check_in).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                        checkInBtn.disabled = true;
+                        checkInBtn.textContent = '✓ Checked In';
+                        checkOutBtn.disabled = false;
+                        
+                        if (attendance.check_in_photo) {
+                            document.getElementById('checkinImg').src = attendance.check_in_photo;
+                            document.getElementById('checkinPhotoPreview').style.display = 'block';
+                            todaysPhotos.style.display = 'block';
+                        }
+                    }
+                    
+                    if (attendance.check_out) {
+                        checkOutTime.textContent = new Date(attendance.check_out).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                        checkOutBtn.disabled = true;
+                        checkOutBtn.textContent = '✓ Checked Out';
+                        
+                        if (attendance.check_out_photo) {
+                            document.getElementById('checkoutImg').src = attendance.check_out_photo;
+                            document.getElementById('checkoutPhotoPreview').style.display = 'block';
+                            todaysPhotos.style.display = 'block';
+                        }
+                    }
+                } else {
+                    statusText.textContent = 'Not Checked In';
+                    statusText.style.color = 'var(--warning-600)';
+                }
+            } catch (error) {
+                console.error('Error loading today status:', error);
+            }
+        }
+        
+        // Load recent attendance history
+        async function loadRecentAttendance() {
+            try {
+                const { user, profile } = await getCurrentSessionProfile();
+                if (!user) return;
+                const companyId = requireCompanyId(profile);
+                
+                const { data: attendance, error } = await withCompanyScope(
+                    supabaseClient
+                        .from('attendance')
+                        .select('*')
+                        .eq('user_id', user.id)
+                        .order('date', { ascending: false })
+                        .limit(5),
+                    companyId
+                );
+                
+                const list = document.getElementById('recentAttendanceList');
+                if (!list) return;
+                
+                if (error || !attendance.length) {
+                    list.innerHTML = '<div class="empty-state"><p>No recent attendance records</p></div>';
+                    return;
+                }
+                
+                list.innerHTML = attendance.map((record, index) => {
+                    const date = new Date(record.date).toLocaleDateString();
+                    const checkIn = record.check_in ? new Date(record.check_in).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '--';
+                    const checkOut = record.check_out ? new Date(record.check_out).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '--';
+                    
+                    return `
+                        <div class="recent-attendance-item" style="border: 1px solid #e0e0e0; border-radius: 8px; padding: 15px; margin-bottom: 10px; background: #fff;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                <div class="attendance-date" style="font-weight: 600; font-size: 1rem;">${date}</div>
+                                <span class="status-badge ${record.status.toLowerCase()}" style="padding: 4px 12px; border-radius: 12px; font-size: 0.85rem;">${record.status}</span>
+                            </div>
+                            
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                                <!-- Check-in Section -->
+                                <div style="border-right: 1px solid #e0e0e0; padding-right: 15px;">
+                                    <div style="font-weight: 600; color: #27ae60; margin-bottom: 8px;">✓ Check-in: ${checkIn}</div>
+                                    ${record.check_in_photo ? `
+                                        <img src="${record.check_in_photo}" class="mini-photo" onclick="viewPhoto('${record.check_in_photo}')" 
+                                             style="width: 80px; height: 80px; border-radius: 8px; object-fit: cover; cursor: pointer; margin-bottom: 8px; display: block;" 
+                                             title="Click to view full photo">
+                                    ` : '<div style="color: #999; font-size: 0.85rem;">No photo</div>'}
+                                    ${record.check_in_lat && record.check_in_lng ? `
+                                        <div id="map-in-${index}" style="height: 120px; width: 100%; border-radius: 8px; margin-bottom: 5px;"></div>
+                                        <div style="font-size: 0.75rem; color: #666;">
+                                            <span style="color: #3498db;">📍</span> ${record.check_in_address || `${record.check_in_lat.toFixed(4)}, ${record.check_in_lng.toFixed(4)}`}
+                                        </div>
+                                    ` : ''}
+                                </div>
+                                
+                                <!-- Check-out Section -->
+                                <div style="padding-left: 15px;">
+                                    <div style="font-weight: 600; color: #e74c3c; margin-bottom: 8px;">✗ Check-out: ${checkOut}</div>
+                                    ${record.check_out_photo ? `
+                                        <img src="${record.check_out_photo}" class="mini-photo" onclick="viewPhoto('${record.check_out_photo}')" 
+                                             style="width: 80px; height: 80px; border-radius: 8px; object-fit: cover; cursor: pointer; margin-bottom: 8px; display: block;" 
+                                             title="Click to view full photo">
+                                    ` : '<div style="color: #999; font-size: 0.85rem;">No photo</div>'}
+                                    ${record.check_out_lat && record.check_out_lng ? `
+                                        <div id="map-out-${index}" style="height: 120px; width: 100%; border-radius: 8px; margin-bottom: 5px;"></div>
+                                        <div style="font-size: 0.75rem; color: #666;">
+                                            <span style="color: #3498db;">📍</span> ${record.check_out_address || `${record.check_out_lat.toFixed(4)}, ${record.check_out_lng.toFixed(4)}`}
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            
+                            ${record.hours_worked ? `
+                                <div style="text-align: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e0e0e0; color: #666; font-size: 0.9rem;">
+                                    ⏱️ Hours Worked: <strong>${record.hours_worked} hrs</strong>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+                
+                // Initialize maps after DOM is updated
+                setTimeout(() => {
+                    attendance.forEach((record, index) => {
+                        if (record.check_in_lat && record.check_in_lng) {
+                            const mapIn = L.map(`map-in-${index}`).setView([record.check_in_lat, record.check_in_lng], 15);
+                            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapIn);
+                            L.marker([record.check_in_lat, record.check_in_lng]).addTo(mapIn)
+                                .bindPopup('Check-in Location').openPopup();
+                        }
+                        if (record.check_out_lat && record.check_out_lng) {
+                            const mapOut = L.map(`map-out-${index}`).setView([record.check_out_lat, record.check_out_lng], 15);
+                            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapOut);
+                            L.marker([record.check_out_lat, record.check_out_lng]).addTo(mapOut)
+                                .bindPopup('Check-out Location').openPopup();
+                        }
+                    });
+                }, 100);
+            } catch (error) {
+                console.error('Error loading recent attendance:', error);
+                const list = document.getElementById('recentAttendanceList');
+                if (list) list.innerHTML = '<div class="error-state"><p>Error loading attendance</p></div>';
+            }
+        }
+        
+        function viewPhoto(photoUrl) {
+            const modal = document.createElement('div');
+            modal.className = 'photo-modal';
+            modal.innerHTML = `
+                <div class="photo-modal-content">
+                    <span class="photo-close" onclick="this.parentElement.parentElement.remove()">&times;</span>
+                    <img src="${photoUrl}" alt="Attendance photo" class="full-photo">
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+        
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', () => {
+            // Wait for supabaseClient to be available
+            const initAttendance = () => {
+                if (typeof supabaseClient === 'undefined') {
+                    console.log('⏳ Waiting for Supabase...');
+                    setTimeout(initAttendance, 100);
+                    return;
+                }
+                
+                console.log('✅ Attendance page initialized');
+                updateLiveStatus();
+                setInterval(updateLiveStatus, 1000);
+                
+                loadTodayStatus();
+                loadRecentAttendance();
+            };
+            
+            initAttendance();
+        });
+        
+        // Make functions globally available
+        window.loadTodayStatus = loadTodayStatus;
+        window.loadRecentAttendance = loadRecentAttendance;
+    </script>
+    
+  </main>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Detail - OfficePulse</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+    <link rel="stylesheet" href="super-admin.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <header class="top-header">
+        <div class="header-left">
+            <a href="../index.html" class="logo-brand">
+                <img src="../assets/logo.png" alt="OfficePulse Logo" class="logo-img">
+                <div class="nav-logo"><h2>OfficePulse</h2></div>
+            </a>
+        </div>
+        <div class="header-right">
+            <div class="header-badge">Super Admin</div>
+            <span class="user-info">Loading...</span>
+            <div class="profile-menu-container">
+                <div class="avatar" id="userAvatar" onclick="toggleProfileMenu()">?</div>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <a href="dashboard.html">Dashboard</a>
+                    <a href="companies.html">Companies</a>
+                    <a href="login.html" data-super-admin-logout>Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="dashboard">
+        <nav class="sidebar">
+            <h2>Platform</h2>
+            <ul>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="companies.html" class="active">Company Management</a></li>
+            </ul>
+        </nav>
+
+        <main class="content">
+            <div class="main-content" id="superAdminCompanyDetailPage">
+                <div class="super-admin-shell" id="companyDetailShell">
+                    <div class="super-admin-toolbar">
+                        <div class="toolbar-copy">
+                            <h2 id="detailCompanyName">Company Detail</h2>
+                            <p>Platform-level view of one customer company.</p>
+                        </div>
+                        <div class="super-actions">
+                            <a href="companies.html" class="btn-secondary">Back to Companies</a>
+                            <button class="btn-secondary" id="openDetailEditCompany">Edit Company</button>
+                            <button class="btn-primary" id="toggleCompanyStatus">Suspend Company</button>
+                            <button class="btn-danger-soft" id="deleteCompanyButton">Delete Company</button>
+                        </div>
+                    </div>
+
+                    <div class="company-summary-grid">
+                        <div class="super-stat-card"><div class="label">Company Code</div><div class="value" id="detailCompanyCode">N/A</div><div class="meta">Unique code used for company identity.</div></div>
+                        <div class="super-stat-card"><div class="label">Status</div><div class="value" id="detailStatus">-</div><div class="meta">Current platform access state.</div></div>
+                        <div class="super-stat-card"><div class="label">Created Date</div><div class="value" id="detailCreatedAt">-</div><div class="meta">Company onboarding date.</div></div>
+                        <div class="super-stat-card"><div class="label">Total Users</div><div class="value" id="detailTotalUsers">0</div><div class="meta">Profiles assigned to this company.</div></div>
+                        <div class="super-stat-card"><div class="label">Departments</div><div class="value" id="detailTotalDepartments">0</div><div class="meta">Distinct departments in company profiles.</div></div>
+                    </div>
+
+                    <div class="split-panels">
+                        <section class="super-panel">
+                            <h3>Company Information</h3>
+                            <div class="company-info-list">
+                                <div class="info-row"><span class="label">Admin Users</span><span class="value" id="detailAdminCount">0 admins</span></div>
+                                <div class="info-row"><span class="label">Managers</span><span class="value" id="detailManagerCount">0</span></div>
+                                <div class="info-row"><span class="label">Employees</span><span class="value" id="detailEmployeeCount">0</span></div>
+                            </div>
+                            <div style="margin-top: 1.25rem;">
+                                <h4>Assigned Primary Admin</h4>
+                                <div id="detailPrimaryAdmin" class="stacked-list"><p class="empty-copy">Loading...</p></div>
+                            </div>
+                        </section>
+
+                        <section class="super-panel">
+                            <div class="super-admin-toolbar">
+                                <h3>Admins List</h3>
+                                <button class="btn-primary" id="openCreateAdminModal">Create Admin</button>
+                            </div>
+                            <div id="detailAdminsList" class="stacked-list"><p class="empty-copy">Loading admins...</p></div>
+                        </section>
+                    </div>
+
+                    <section class="super-panel">
+                        <h3>Departments</h3>
+                        <div id="detailDepartmentsList" class="stacked-list"><p class="empty-copy">Loading departments...</p></div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="createAdminModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Create Admin</h2>
+                <span class="close" data-close-modal="createAdminModal">&times;</span>
+            </div>
+            <form id="createAdminForm">
+                <div class="form-group">
+                    <label for="adminFullName">Full Name</label>
+                    <input type="text" id="adminFullName" name="full_name" required>
+                </div>
+                <div class="form-group">
+                    <label for="adminEmail">Email</label>
+                    <div style="display:flex;gap:0.5rem;">
+                        <input type="email" id="adminEmail" name="email" required style="flex:1;">
+                        <button type="button" id="sendAdminOtpBtn" class="btn-secondary">Send OTP</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="adminOtp">Email OTP</label>
+                    <input type="text" id="adminOtp" name="otp_code" placeholder="6-digit code" required>
+                </div>
+                <div class="form-group">
+                    <label for="adminPassword">Password</label>
+                    <input type="password" id="adminPassword" name="password" required minlength="6">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-close-modal="createAdminModal">Cancel</button>
+                    <button type="submit" class="btn-primary">Create Admin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="detailEditCompanyModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit Company</h2>
+                <span class="close" data-close-modal="detailEditCompanyModal">&times;</span>
+            </div>
+            <form id="detailEditCompanyForm">
+                <input type="hidden" id="detailEditCompanyId" name="company_id">
+                <div class="form-group">
+                    <label for="detailEditCompanyName">Company Name</label>
+                    <input type="text" id="detailEditCompanyName" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="detailEditCompanyCode">Company Code</label>
+                    <input type="text" id="detailEditCompanyCode" name="company_code" required>
+                </div>
+                <div class="form-group">
+                    <label for="detailEditCompanyStatus">Status</label>
+                    <select id="detailEditCompanyStatus" name="status" required>
+                        <option value="trial">Trial</option>
+                        <option value="active">Active</option>
+                        <option value="suspended">Suspended</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="detailEditPrimaryAdmin">Primary Admin</label>
+                    <select id="detailEditPrimaryAdmin" name="primary_admin_id">
+                        <option value="">Unassigned</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-close-modal="detailEditCompanyModal">Cancel</button>
+                    <button type="submit" class="btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <footer class="minimal-footer">
+        <div class="footer-content">
+            <div class="footer-logo"><img src="../assets/whitelogo.png" alt="OfficePulse Logo" class="footer-logo-img"></div>
+            <nav class="footer-nav">
+                <a href="#" class="nav-link">About</a>
+                <a href="#" class="nav-link">Services</a>
+                <a href="#" class="nav-link">Contact</a>
+                <a href="#" class="nav-link">Privacy</a>
+            </nav>
+            <div class="footer-social">
+                <a href="#" class="social-link"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path></svg></a>
+                <a href="#" class="social-link"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg></a>
+            </div>
+        </div>
+        <div class="footer-bottom"><p>&copy; 2026 OfficePulse. All rights reserved.</p></div>
+    </footer>
+
+    <script src="../assets/script.js"></script>
+    <script src="super-admin.js"></script>
+</body>
+</html>

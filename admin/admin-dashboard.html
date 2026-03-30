@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - OfficePulse</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.js"></script>
+    <script src="../assets/script.js"></script>
+        <style>
+        /* Ensures only the active section is visible */
+        .section { display: none; }
+        .section.active { display: block !important; }
+    </style>
+</head>
+<body>
+    <header class="top-header">
+        <div class="header-left">
+            <a href="../index.html" class="logo-brand">
+                <img src="../assets/logo.png" alt="OfficePulse Logo" class="logo-img">
+                <div class="nav-logo">
+                <h2>OfficePulse</h2>
+            </div>
+            </a>
+        </div>
+        <div class="header-right">
+            <div class="header-badge">Admin Panel</div>
+            <span class="user-info">Loading...</span>
+            <div class="profile-menu-container">
+                <div class="avatar" id="userAvatar" onclick="toggleProfileMenu()">?</div>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <a href="../admin/profile.html">Profile</a>
+                    <a href="../admin/admin-login.html">Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <div class="dashboard">
+        <nav class="sidebar">
+            <h2>Menu</h2>
+            <ul>
+                <li><a href="#" onclick="showSection('overview')">Dashboard</a></li>
+                <li><a href="#" onclick="showSection('profiles')">Manage Profiles</a></li>
+                <li><a href="employee-directory.html">Employee Directory</a></li>
+                <li><a href="#" onclick="showSection('attendance')">Attendance Monitor</a></li>
+                <li><a href="leave.html">Leave Approvals</a></li>
+                <li><a href="./reports.html">Reports</a></li>
+                <li><a href="profile.html">Profile</a></li>
+            </ul>
+        </nav>
+
+        <main class="content">
+            <div class="main-content">
+                <section id="overview" class="section active">
+                    <div class="welcome-banner">
+                        <div class="welcome-text">
+                            <h2>Welcome Back, Admin</h2>
+                            <p>Here's what's happening with your team today</p>
+                        </div>
+                    </div>
+                    
+                    <div class="cards">
+                        <div class="analytics-card">
+                            <div class="card-icon-wrapper">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                            </div>
+                            <div class="card-title">Total Employees</div>
+                            <div class="card-value">150</div>
+                            <div class="card-trend">↑ 12% from last month</div>
+                        </div>
+                        <div class="analytics-card">
+                            <div class="card-icon-wrapper success">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                            </div>
+                            <div class="card-title">Present Today</div>
+                            <div class="card-value">142</div>
+                            <div class="card-trend success">94.7% attendance</div>
+                        </div>
+                        <div class="analytics-card">
+                            <div class="card-icon-wrapper warning">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                            </div>
+                            <div class="card-title">Pending Approvals</div>
+                            <div class="card-value">8</div>
+                            <div class="card-trend warning">Requires attention</div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="profiles" class="section">
+                    <div class="section-header-bar">
+                        <h2>Manage Profiles</h2>
+                        <button onclick="showModal('createProfile')" class="btn-primary">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            Create Profile
+                        </button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Photo</th>
+                                <th>Username</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Time In</th>
+                                <th>Time Out</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="profilesTableBody"></tbody>
+                    </table>
+                </section>
+
+                <section id="attendance" class="section">
+                    <h2>Attendance Monitor</h2>
+                    
+                    <div class="filter-controls" style="margin-bottom: var(--space-6);">
+                        <input type="date" id="attendanceDate" value="${new Date().toISOString().split('T')[0]}" onchange="loadAttendanceData()">
+                        <select id="roleFilter" onchange="loadAttendanceData()">
+                            <option value="all">All Roles</option>
+                            <option value="employee">Employees Only</option>
+                            <option value="manager">Managers Only</option>
+                        </select>
+                        <select id="statusFilter" onchange="loadAttendanceData()">
+                            <option value="all">All Status</option>
+                            <option value="present">Present</option>
+                            <option value="absent">Absent</option>
+                        </select>
+                        <button class="btn btn-primary" onclick="loadAttendanceData()">Refresh</button>
+                    </div>
+                    
+                    <div class="attendance-monitor-grid" id="attendanceMonitorGrid">
+                        <div class="loading-state">
+                            <div class="loading-spinner"></div>
+                            <p>Loading attendance data...</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="reports" class="section">
+                    <h2>Reports & Analytics</h2>
+                    <p>Dynamic reports data will appear here.</p>
+                </section>
+
+                <section id="approvals" class="section">
+                    <h2>Leave Approvals</h2>
+                    <p>Pending manager approvals will appear here.</p>
+                </section>
+            </div>
+        </main>
+    </div>
+<div id="createProfile" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Create New Profile</h2>
+            <span class="close" onclick="closeModal('createProfile')">&times;</span>
+        </div>
+        <form id="createProfileForm">
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" name="username" placeholder="Enter full name" required>
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <div style="display: flex; gap: 10px;">
+                    <input type="email" name="email" id="signupEmail" placeholder="Email address" required>
+                    <button type="button" id="sendOtpBtn" class="btn-secondary" style="width: auto; padding: 0 10px;">Send OTP</button>
+                </div>
+                <small id="otpTimer" style="display:none; color: #666;">Resend in <span id="seconds">60</span>s</small>
+            </div>
+            <div class="form-group">
+                <label>Verification Code (OTP)</label>
+                <input type="text" name="otp_code" placeholder="Enter 6-digit OTP" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" name="password" placeholder="Min 6 characters" required>
+            </div>
+            <div class="form-group">
+                <label>Role</label>
+                <select name="role" required>
+                    <option value="employee">Employee</option>
+                    <option value="manager">Manager</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Department</label>
+                <input type="text" name="department" placeholder="e.g., IT, HR, Sales" required>
+            </div>
+            <div class="form-group">
+                <label>Master Photo (Identity)</label>
+                <input type="file" id="profileImageInput" accept="image/*">
+                <small style="color: #666; display: block; margin-top: 5px;">
+                    📸 Photo Guidelines: Clear front-facing photo, good lighting, face clearly visible, no sunglasses/masks
+                </small>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Shift Start</label>
+                    <input type="time" name="time_in" required>
+                </div>
+                <div class="form-group">
+                    <label>Shift End</label>
+                    <input type="time" name="time_out" required>
+                </div>
+            </div>
+            <button type="submit" class="btn-primary" style="margin-top: 10px;">Verify & Create Account</button>
+        </form>
+    </div>
+</div>
+   
+<div id="editProfile" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit Employee Details</h2>
+                <span class="close" onclick="closeModal('editProfile')">&times;</span>
+            </div>
+            <form id="editProfileForm">
+                <input type="hidden" id="editUserId">
+                
+                <div class="form-group" style="text-align: center;">
+                    <img id="editPhotoPreview" src="https://ui-avatars.com/api/?name=User" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover;">
+                </div>
+
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="editUsername" required>
+                </div>
+                <div class="form-group">
+                    <label>Role</label>
+                    <select id="editRole" required>
+                        <option value="employee">Employee</option>
+                        <option value="manager">Manager</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Department</label>
+                    <input type="text" id="editDepartment" placeholder="e.g., IT, HR, Sales">
+                </div>
+                <div class="form-group">
+                    <label>Update Master Identity (Optional)</label>
+                    <input type="file" id="editProfileImageInput" accept="image/*">
+                    <small style="color: #666; display: block; margin-top: 5px;">
+                        📸 Photo Guidelines: Clear front-facing photo, good lighting, face clearly visible, no sunglasses/masks
+                    </small>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Shift Start</label>
+                        <input type="time" id="editTimeIn" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Shift End</label>
+                        <input type="time" id="editTimeOut" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" onclick="closeModal('editProfile')">Cancel</button>
+                    <button type="submit" class="btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+<div id="resetPasswordModal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Reset Password</h2>
+            <span class="close" onclick="closeModal('resetPasswordModal')">&times;</span>
+        </div>
+        <p style="margin: 10px 0;">This will send a secure password reset link to the employee's email.</p>
+        <form id="resetPasswordForm">
+            <input type="hidden" id="resetUserEmail">
+            <div class="form-group">
+                <label>Target Email:</label>
+                <input type="text" id="displayResetEmail" disabled style="background: #eee; width: 100%; padding: 8px;">
+            </div>
+            <div class="modal-footer" style="margin-top: 20px;">
+                <button type="button" class="btn-secondary" onclick="closeModal('resetPasswordModal')">Cancel</button>
+                <button type="submit" class="btn-primary">Send Reset Link</button>
+            </div>  
+        </form>
+    </div>
+</div>
+    
+<footer class="minimal-footer">
+    <div class="footer-content">
+        <div class="footer-logo">
+            <img src="../assets/whitelogo.png" alt="OfficePulse Logo" class="footer-logo-img">
+        </div>
+        <nav class="footer-nav">
+            <a href="#" class="nav-link">About</a>
+            <a href="#" class="nav-link">Services</a>
+            <a href="#" class="nav-link">Contact</a>
+            <a href="#" class="nav-link">Privacy</a>
+        </nav>
+        <div class="footer-social">
+            <a href="#" class="social-link">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path></svg>
+            </a>
+            <a href="#" class="social-link">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+            </a>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <p>© 2026 OfficePulse. All rights reserved.</p>
+    </div>
+</footer>
+
+</body>
+<script>
+// Load attendance data for admin monitoring
+async function loadAttendanceData() {
+    const selectedDate = document.getElementById('attendanceDate')?.value || new Date().toISOString().split('T')[0];
+    const statusFilter = document.getElementById('statusFilter')?.value || 'all';
+    const roleFilter = document.getElementById('roleFilter')?.value || 'all';
+    const grid = document.getElementById('attendanceMonitorGrid');
+    
+    if (!grid) return;
+    
+    grid.innerHTML = `
+        <div class="loading-state">
+            <div class="loading-spinner"></div>
+            <p>Loading attendance data...</p>
+        </div>
+    `;
+    
+    try {
+        const { profile } = await getCurrentSessionProfile();
+        const companyId = requireCompanyId(profile);
+
+        // Get profiles based on role filter
+        let query = withCompanyScope(
+            supabaseClient
+                .from('profiles')
+                .select('id, full_name, profile_photo_url, role'),
+            companyId
+        );
+        
+        if (roleFilter === 'employee') {
+            query = query.eq('role', 'employee');
+        } else if (roleFilter === 'manager') {
+            query = query.eq('role', 'manager');
+        } else {
+            query = query.in('role', ['employee', 'manager']);
+        }
+        
+        const { data: profiles, error: profileError } = await query;
+        
+        if (profileError) {
+            console.error('Profile error:', profileError);
+            throw profileError;
+        }
+        
+        // Get attendance for selected date
+        const { data: attendance, error: attendanceError } = await withCompanyScope(
+            supabaseClient
+                .from('attendance')
+                .select('*')
+                .eq('date', selectedDate),
+            companyId
+        );
+        
+        if (attendanceError) {
+            console.error('Attendance error:', attendanceError);
+            throw attendanceError;
+        }
+        
+        // Create attendance map
+        const attendanceMap = new Map();
+        if (attendance) {
+            attendance.forEach(record => {
+                attendanceMap.set(record.user_id, record);
+            });
+        }
+        
+        // Filter profiles based on status filter
+        let filteredProfiles = profiles || [];
+        if (statusFilter === 'present') {
+            filteredProfiles = filteredProfiles.filter(p => attendanceMap.has(p.id));
+        } else if (statusFilter === 'absent') {
+            filteredProfiles = filteredProfiles.filter(p => !attendanceMap.has(p.id));
+        }
+        
+        if (filteredProfiles.length === 0) {
+            grid.innerHTML = '<div class="empty-state"><p>No records found for selected criteria</p></div>';
+            return;
+        }
+        
+        grid.innerHTML = filteredProfiles.map(profile => {
+            const record = attendanceMap.get(profile.id);
+            const status = record ? record.status : 'Absent';
+            const checkIn = record?.check_in ? new Date(record.check_in).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '--';
+            const checkOut = record?.check_out ? new Date(record.check_out).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '--';
+            
+            return `
+                <div class="admin-attendance-card">
+                    <div class="employee-header">
+                        <img src="${profile.profile_photo_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.full_name)}`}" alt="${profile.full_name}" class="employee-photo">
+                        <div class="employee-info">
+                            <h4>${profile.full_name}</h4>
+                            <span class="role-badge ${profile.role}">${profile.role}</span>
+                            <span class="status-badge ${status.toLowerCase()}">${status}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="attendance-details">
+                        <div class="time-info">
+                            <div class="time-entry">
+                                <span class="time-label">Check-in:</span>
+                                <span class="time-value">${checkIn}</span>
+                            </div>
+                            <div class="time-entry">
+                                <span class="time-label">Check-out:</span>
+                                <span class="time-value">${checkOut}</span>
+                            </div>
+                        </div>
+                        
+                        ${record ? `
+                            <div class="photo-evidence">
+                                ${record.check_in_photo ? `
+                                    <div class="evidence-photo">
+                                        <img src="${record.check_in_photo}" alt="Check-in photo" onclick="viewPhoto('${record.check_in_photo}')">
+                                        <span class="photo-type">Check-in</span>
+                                        ${record.check_in_lat ? `<span class="location-info">📍 ${record.check_in_lat.toFixed(4)}, ${record.check_in_lng.toFixed(4)}</span>` : ''}
+                                    </div>
+                                ` : ''}
+                                ${record.check_out_photo ? `
+                                    <div class="evidence-photo">
+                                        <img src="${record.check_out_photo}" alt="Check-out photo" onclick="viewPhoto('${record.check_out_photo}')">
+                                        <span class="photo-type">Check-out</span>
+                                        ${record.check_out_lat ? `<span class="location-info">📍 ${record.check_out_lat.toFixed(4)}, ${record.check_out_lng.toFixed(4)}</span>` : ''}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        ` : '<div class="no-evidence">No attendance recorded</div>'}
+                    </div>
+                </div>
+            `;
+        }).join('');
+        
+    } catch (error) {
+        console.error('Error loading attendance data:', error);
+        grid.innerHTML = `<div class="error-state"><p>Error: ${error.message}</p></div>`;
+    }
+}
+
+function viewPhoto(photoUrl) {
+    const modal = document.createElement('div');
+    modal.className = 'photo-modal';
+    modal.innerHTML = `
+        <div class="photo-modal-content">
+            <span class="photo-close" onclick="this.parentElement.parentElement.remove()">&times;</span>
+            <img src="${photoUrl}" alt="Attendance photo" class="full-photo">
+        </div>
+    `;
+    document.body.appendChild(modal);
+}
+
+// Initialize attendance monitoring when section is shown
+document.addEventListener('DOMContentLoaded', () => {
+    // Set today's date as default
+    const dateInput = document.getElementById('attendanceDate');
+    if (dateInput) {
+        dateInput.value = new Date().toISOString().split('T')[0];
+    }
+    
+    // Override showSection to load data when attendance section is accessed
+    const originalShowSection = window.showSection;
+    if (originalShowSection) {
+        window.showSection = function(sectionId) {
+            originalShowSection(sectionId);
+            if (sectionId === 'attendance') {
+                setTimeout(loadAttendanceData, 300);
+            }
+        };
+    }
+});
+
+// Make functions globally available
+window.loadAttendanceData = loadAttendanceData;
+window.viewPhoto = viewPhoto;
+</script>
+</html>

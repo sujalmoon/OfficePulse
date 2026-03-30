@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Status - OfficePulse</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <header class="top-header">
+        <div class="header-left">
+            <a href="../index.html" class="logo-brand">
+                <img src="../assets/logo.png" alt="OfficePulse Logo" class="logo-img">
+                <div class="nav-logo">
+                <h2>OfficePulse</h2>
+            </div>
+            </a>
+        </div>
+        <div class="header-right">
+            <div class="header-badge">Manager Panel</div>
+            <span class="user-info">Loading...</span>
+            <div class="profile-menu-container">
+                <div class="avatar" id="userAvatar" onclick="toggleProfileMenu()">?</div>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <a href="profile.html">Profile</a>
+                    <a href="manager_login.html">Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <div class="dashboard">
+        <nav class="sidebar">
+            <h2>Menu</h2>
+            <ul>
+                <li><a href="manager-dashboard.html">Dashboard</a></li>
+                <li><a href="attendance.html">Attendance</a></li>
+                <li class="active"><a href="team-status.html">Team Status</a></li>
+                <li><a href="reports.html">Reports</a></li>
+                <li><a href="leave-requests.html">Leave Requests</a></li>
+                <li><a href="profile.html">Profile</a></li>
+            </ul>
+        </nav>
+
+        <main class="content">
+            <div class="main-content">
+                <h2>Live Employee Status</h2>
+                
+                <div class="filter-controls" style="margin-bottom: var(--space-6);">
+                    <input type="date" id="attendanceDate" onchange="loadEmployeeStatus()">
+                    <select id="statusFilter" onchange="loadEmployeeStatus()">
+                        <option value="all">All Status</option>
+                        <option value="present">Present</option>
+                        <option value="absent">Absent</option>
+                    </select>
+                    <button class="btn btn-primary" onclick="loadEmployeeStatus()">Refresh</button>
+                </div>
+                
+                <div class="attendance-monitor-grid" id="employeeStatusGrid">
+                    <div class="loading-state">
+                        <div class="loading-spinner"></div>
+                        <p>Loading employee status...</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+<footer class="minimal-footer">
+    <div class="footer-content">
+        <div class="footer-logo">
+            <img src="../assets/whitelogo.png" alt="OfficePulse Logo" class="footer-logo-img">
+        </div>
+        <nav class="footer-nav">
+            <a href="#" class="nav-link">About</a>
+            <a href="#" class="nav-link">Services</a>
+            <a href="#" class="nav-link">Contact</a>
+            <a href="#" class="nav-link">Privacy</a>
+        </nav>
+        <div class="footer-social">
+            <a href="#" class="social-link">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path></svg>
+            </a>
+            <a href="#" class="social-link">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+            </a>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <p>© 2026 OfficePulse. All rights reserved.</p>
+    </div>
+</footer>
+
+    <script src="../assets/script.js"></script>
+    <script type="module" src="../assets/script.mjs"></script>
+    <script>
+    async function loadEmployeeStatus() {
+        const selectedDate = document.getElementById('attendanceDate')?.value || new Date().toISOString().split('T')[0];
+        const statusFilter = document.getElementById('statusFilter')?.value || 'all';
+        const grid = document.getElementById('employeeStatusGrid');
+        
+        if (!grid) return;
+        
+        grid.innerHTML = `
+            <div class="loading-state">
+                <div class="loading-spinner"></div>
+                <p>Loading employee status...</p>
+            </div>
+        `;
+        
+        try {
+            const { profile } = await getCurrentSessionProfile();
+            const companyId = requireCompanyId(profile);
+
+            let profileQuery = withCompanyScope(
+                supabaseClient
+                    .from('profiles')
+                    .select('id, full_name, profile_photo_url, role, department')
+                    .eq('role', 'employee'),
+                companyId
+            );
+            if (profile?.department) {
+                profileQuery = profileQuery.eq('department', profile.department);
+            }
+            const { data: profiles, error: profileError } = await profileQuery;
+            
+            if (profileError) throw profileError;
+            
+            const { data: attendance, error: attendanceError } = await withCompanyScope(
+                supabaseClient
+                    .from('attendance')
+                    .select('*')
+                    .eq('date', selectedDate),
+                companyId
+            );
+            
+            if (attendanceError) throw attendanceError;
+            
+            const attendanceMap = new Map();
+            if (attendance) {
+                attendance.forEach(record => {
+                    attendanceMap.set(record.user_id, record);
+                });
+            }
+            
+            let filteredProfiles = profiles || [];
+            if (statusFilter === 'present') {
+                filteredProfiles = filteredProfiles.filter(p => attendanceMap.has(p.id));
+            } else if (statusFilter === 'absent') {
+                filteredProfiles = filteredProfiles.filter(p => !attendanceMap.has(p.id));
+            }
+            
+            if (filteredProfiles.length === 0) {
+                grid.innerHTML = '<div class="empty-state"><p>No employee records found</p></div>';
+                return;
+            }
+            
+            grid.innerHTML = filteredProfiles.map(profile => {
+                const record = attendanceMap.get(profile.id);
+                const status = record ? record.status : 'Absent';
+                const checkIn = record?.check_in ? new Date(record.check_in).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '--';
+                const checkOut = record?.check_out ? new Date(record.check_out).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '--';
+                
+                return `
+                    <div class="admin-attendance-card">
+                        <div class="employee-header">
+                            <img src="${profile.profile_photo_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.full_name)}`}" alt="${profile.full_name}" class="employee-photo">
+                            <div class="employee-info">
+                                <h4>${profile.full_name}</h4>
+                                <span class="role-badge ${profile.role}">${profile.role}</span>
+                                <span class="status-badge ${status.toLowerCase()}">${status}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="attendance-details">
+                            <div class="time-info">
+                                <div class="time-entry">
+                                    <span class="time-label">Check-in:</span>
+                                    <span class="time-value">${checkIn}</span>
+                                </div>
+                                <div class="time-entry">
+                                    <span class="time-label">Check-out:</span>
+                                    <span class="time-value">${checkOut}</span>
+                                </div>
+                            </div>
+                            
+                            ${record ? `
+                                <div class="photo-evidence">
+                                    ${record.check_in_photo ? `
+                                        <div class="evidence-photo">
+                                            <img src="${record.check_in_photo}" alt="Check-in photo" onclick="viewPhoto('${record.check_in_photo}')">
+                                            <span class="photo-type">Check-in</span>
+                                            ${record.check_in_lat ? `<span class="location-info">📍 ${record.check_in_lat.toFixed(4)}, ${record.check_in_lng.toFixed(4)}</span>` : ''}
+                                        </div>
+                                    ` : ''}
+                                    ${record.check_out_photo ? `
+                                        <div class="evidence-photo">
+                                            <img src="${record.check_out_photo}" alt="Check-out photo" onclick="viewPhoto('${record.check_out_photo}')">
+                                            <span class="photo-type">Check-out</span>
+                                            ${record.check_out_lat ? `<span class="location-info">📍 ${record.check_out_lat.toFixed(4)}, ${record.check_out_lng.toFixed(4)}</span>` : ''}
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            ` : '<div class="no-evidence">No attendance recorded</div>'}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+        } catch (error) {
+            console.error('Error loading employee status:', error);
+            grid.innerHTML = `<div class="error-state"><p>Error: ${error.message}</p></div>`;
+        }
+    }
+    
+    function viewPhoto(photoUrl) {
+        const modal = document.createElement('div');
+        modal.className = 'photo-modal';
+        modal.innerHTML = `
+            <div class="photo-modal-content">
+                <span class="photo-close" onclick="this.parentElement.parentElement.remove()">&times;</span>
+                <img src="${photoUrl}" alt="Attendance photo" class="full-photo">
+            </div>
+        `;
+        document.body.appendChild(modal);
+    }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        const dateInput = document.getElementById('attendanceDate');
+        if (dateInput) {
+            dateInput.value = new Date().toISOString().split('T')[0];
+        }
+        setTimeout(loadEmployeeStatus, 500);
+    });
+    
+    window.loadEmployeeStatus = loadEmployeeStatus;
+    window.viewPhoto = viewPhoto;
+    </script>
+</body>
+</html>

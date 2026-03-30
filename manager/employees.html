@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Employees - OfficePulse</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <header class="top-header">
+        <div class="header-left">
+            <h1>OfficePulse Manager Panel</h1>
+        </div>
+        <div class="header-right">
+            <span class="user-info">Loading...</span>
+            <div class="profile-menu-container">
+                <div class="avatar" id="userAvatar" onclick="toggleProfileMenu()">?</div>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <a href="profile.html">Profile</a>
+                    <a href="#">Edit Profile</a>
+                    <a href="#">Change Password</a>
+                    <a href="manager_login.html">Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <div class="dashboard">
+        <nav class="sidebar">
+            <h2>Menu</h2>
+            <ul>
+                <li><a href="manager-dashboard.html">Dashboard</a></li>
+                <li><a href="attendance.html">Attendance</a></li>
+                <li><a href="team-status.html">Team Status</a></li>
+                <li><a href="reports.html">Reports</a></li>
+                <li><a href="leave-requests.html">Leave Requests</a></li>
+            </ul>
+        </nav>
+
+        <main class="content">
+            <div class="main-content">
+                <h2>Manage Employees</h2>
+                
+                <div class="analytics-card">
+                    <div class="card-header">
+                        <div class="card-icon primary">
+                            <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M16 4c0-1.11.89-2 2-2s2 .89 2 2-.89 2-2 2-2-.89-2-2zM4 18v-4h3v4h2v-7.5c0-.83.67-1.5 1.5-1.5S12 9.67 12 10.5V11h2V9.5c0-1.93-1.57-3.5-3.5-3.5S7 7.57 7 9.5V18H4z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="card-title">Team Overview</div>
+                            <div style="color: var(--gray-600); font-size: var(--font-size-sm);">Manage your team members</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="analytics-card">
+                    <p style="color: var(--gray-600); padding: 20px;">Employee list will be displayed here.</p>
+                </div>
+            </div>
+            
+            <footer class="bottom-footer">
+                <div class="footer-content">
+                    <p>&copy; 2026 OfficePulse. All rights reserved.</p>
+                    <div class="footer-links">
+                        <a href="#">Privacy Policy</a>
+                        <a href="#">Terms of Service</a>
+                        <a href="#">Support</a>
+                    </div>
+                </div>
+            </footer>
+        </main>
+    </div>
+    <script src="../assets/script.js"></script>
+</body>
+</html>

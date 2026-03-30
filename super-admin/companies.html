@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Management - OfficePulse</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+    <link rel="stylesheet" href="super-admin.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <header class="top-header">
+        <div class="header-left">
+            <a href="../index.html" class="logo-brand">
+                <img src="../assets/logo.png" alt="OfficePulse Logo" class="logo-img">
+                <div class="nav-logo"><h2>OfficePulse</h2></div>
+            </a>
+        </div>
+        <div class="header-right">
+            <div class="header-badge">Super Admin</div>
+            <span class="user-info">Loading...</span>
+            <div class="profile-menu-container">
+                <div class="avatar" id="userAvatar" onclick="toggleProfileMenu()">?</div>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <a href="dashboard.html">Dashboard</a>
+                    <a href="companies.html">Companies</a>
+                    <a href="login.html" data-super-admin-logout>Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="dashboard">
+        <nav class="sidebar">
+            <h2>Platform</h2>
+            <ul>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="companies.html" class="active">Company Management</a></li>
+            </ul>
+        </nav>
+
+        <main class="content">
+            <div class="main-content" id="superAdminCompaniesPage">
+                <div class="super-admin-shell">
+                    <div class="super-admin-toolbar">
+                        <div class="toolbar-copy">
+                            <h2>Company Management</h2>
+                            <p>Create, update, suspend, and monitor customer companies without entering company operations.</p>
+                        </div>
+                        <div class="super-actions">
+                            <button class="btn-secondary" id="refreshCompanies">Refresh</button>
+                            <button class="btn-primary" id="openCreateCompany">Create Company</button>
+                        </div>
+                    </div>
+
+                    <section class="super-panel">
+                        <div class="super-filters">
+                            <div class="form-group">
+                                <label for="companySearch">Search Companies</label>
+                                <input type="text" id="companySearch" placeholder="Search by company, code, or admin">
+                            </div>
+                            <div class="form-group">
+                                <label for="companyStatusFilter">Status</label>
+                                <select id="companyStatusFilter">
+                                    <option value="all">All Statuses</option>
+                                    <option value="active">Active</option>
+                                    <option value="trial">Trial</option>
+                                    <option value="suspended">Suspended</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Visible Results</label>
+                                <div class="badge" id="companiesCountBadge">0 companies</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="super-panel">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Company</th>
+                                    <th>Code</th>
+                                    <th>Status</th>
+                                    <th>Created</th>
+                                    <th>Primary Admin</th>
+                                    <th>Total Users</th>
+                                    <th>Departments</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="companiesTableBody">
+                                <tr><td colspan="8">Loading companies...</td></tr>
+                            </tbody>
+                        </table>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="createCompanyModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Create Company</h2>
+                <span class="close" data-close-modal="createCompanyModal">&times;</span>
+            </div>
+            <form id="createCompanyForm">
+                <div class="form-group">
+                    <label for="createCompanyName">Company Name</label>
+                    <input type="text" id="createCompanyName" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="createCompanyCode">Company Code</label>
+                    <input type="text" id="createCompanyCode" name="company_code" required>
+                </div>
+                <div class="form-group">
+                    <label for="createCompanyStatus">Status</label>
+                    <select id="createCompanyStatus" name="status" required>
+                        <option value="trial">Trial</option>
+                        <option value="active">Active</option>
+                        <option value="suspended">Suspended</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="createCompanyEmail">Verification Email</label>
+                    <div style="display:flex;gap:0.5rem;">
+                        <input type="email" id="createCompanyEmail" name="email" required style="flex:1;">
+                        <button type="button" id="sendCompanyOtpBtn" class="btn-secondary">Send OTP</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="createCompanyOtp">OTP Code</label>
+                    <input type="text" id="createCompanyOtp" name="otp_code" placeholder="6-digit code" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-close-modal="createCompanyModal">Cancel</button>
+                    <button type="submit" class="btn-primary">Create Company</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="editCompanyModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit Company</h2>
+                <span class="close" data-close-modal="editCompanyModal">&times;</span>
+            </div>
+            <form id="editCompanyForm">
+                <input type="hidden" id="editCompanyId" name="company_id">
+                <div class="form-group">
+                    <label for="editCompanyName">Company Name</label>
+                    <input type="text" id="editCompanyName" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="editCompanyCode">Company Code</label>
+                    <input type="text" id="editCompanyCode" name="company_code" required>
+                </div>
+                <div class="form-group">
+                    <label for="editCompanyStatus">Status</label>
+                    <select id="editCompanyStatus" name="status" required>
+                        <option value="trial">Trial</option>
+                        <option value="active">Active</option>
+                        <option value="suspended">Suspended</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="editPrimaryAdmin">Primary Admin</label>
+                    <select id="editPrimaryAdmin" name="primary_admin_id">
+                        <option value="">Unassigned</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-close-modal="editCompanyModal">Cancel</button>
+                    <button type="submit" class="btn-primary">Save Changes</button>
+                </div>
+            </form>
+
+            <div style="border-top:1px solid var(--border);margin-top:1.25rem;padding-top:1.25rem;">
+                <button type="button" id="toggleCreateAdminInEdit" class="btn-secondary" style="width:100%;">
+                    + Create New Admin for this Company
+                </button>
+                <div id="createAdminInEditSection" style="display:none;margin-top:1rem;">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="editAdminFullName" placeholder="Admin full name">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <div style="display:flex;gap:0.5rem;">
+                            <input type="email" id="editAdminEmail" placeholder="Admin email" style="flex:1;">
+                            <button type="button" id="sendEditAdminOtpBtn" class="btn-secondary">Send OTP</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>OTP Code</label>
+                        <input type="text" id="editAdminOtp" placeholder="6-digit code">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="editAdminPassword" placeholder="Min 6 characters" minlength="6">
+                    </div>
+                    <button type="button" id="createAdminInEditBtn" class="btn-primary" style="width:100%;">Create Admin</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="minimal-footer">
+        <div class="footer-content">
+            <div class="footer-logo"><img src="../assets/whitelogo.png" alt="OfficePulse Logo" class="footer-logo-img"></div>
+            <nav class="footer-nav">
+                <a href="#" class="nav-link">About</a>
+                <a href="#" class="nav-link">Services</a>
+                <a href="#" class="nav-link">Contact</a>
+                <a href="#" class="nav-link">Privacy</a>
+            </nav>
+            <div class="footer-social">
+                <a href="#" class="social-link"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path></svg></a>
+                <a href="#" class="social-link"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg></a>
+            </div>
+        </div>
+        <div class="footer-bottom"><p>&copy; 2026 OfficePulse. All rights reserved.</p></div>
+    </footer>
+
+    <script src="../assets/script.js"></script>
+    <script src="super-admin.js"></script>
+</body>
+</html>

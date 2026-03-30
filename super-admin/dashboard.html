@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Admin Dashboard - OfficePulse</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+    <link rel="stylesheet" href="super-admin.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <header class="top-header">
+        <div class="header-left">
+            <a href="../index.html" class="logo-brand">
+                <img src="../assets/logo.png" alt="OfficePulse Logo" class="logo-img">
+                <div class="nav-logo"><h2>OfficePulse</h2></div>
+            </a>
+        </div>
+        <div class="header-right">
+            <div class="header-badge">Super Admin</div>
+            <span class="user-info">Loading...</span>
+            <div class="profile-menu-container">
+                <div class="avatar" id="userAvatar" onclick="toggleProfileMenu()">?</div>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <a href="dashboard.html">Dashboard</a>
+                    <a href="companies.html">Companies</a>
+                    <a href="login.html" data-super-admin-logout>Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="dashboard">
+        <nav class="sidebar">
+            <h2>Platform</h2>
+            <ul>
+                <li><a href="dashboard.html" class="active">Dashboard</a></li>
+                <li><a href="companies.html">Company Management</a></li>
+            </ul>
+        </nav>
+
+        <main class="content">
+            <div class="main-content" id="superAdminDashboard">
+                <div class="super-admin-shell">
+                    <div class="welcome-banner">
+                        <div class="welcome-text">
+                            <h2>Platform Overview</h2>
+                            <p>Monitor OfficePulse across all registered companies without entering company workflows.</p>
+                        </div>
+                    </div>
+
+                    <div class="super-admin-grid">
+                        <div class="super-stat-card"><div class="label">Total Companies</div><div class="value" id="totalCompaniesValue">0</div><div class="meta">All companies registered on the platform.</div></div>
+                        <div class="super-stat-card"><div class="label">Active Companies</div><div class="value" id="activeCompaniesValue">0</div><div class="meta">Companies currently marked active.</div></div>
+                        <div class="super-stat-card"><div class="label">Trial Companies</div><div class="value" id="trialCompaniesValue">0</div><div class="meta">Companies still in trial status.</div></div>
+                        <div class="super-stat-card"><div class="label">Suspended Companies</div><div class="value" id="suspendedCompaniesValue">0</div><div class="meta">Companies paused from product access.</div></div>
+                        <div class="super-stat-card"><div class="label">Total Users</div><div class="value" id="totalUsersValue">0</div><div class="meta">Profiles across all managed companies.</div></div>
+                        <div class="super-stat-card"><div class="label">Companies With Admins</div><div class="value" id="managedCompaniesValue">0</div><div class="meta">Companies that already have at least one admin.</div></div>
+                    </div>
+
+                    <div class="split-panels">
+                        <section class="super-panel">
+                            <div class="super-admin-toolbar">
+                                <div class="toolbar-copy">
+                                    <h3>Recent Companies</h3>
+                                    <p>Newest companies added to OfficePulse.</p>
+                                </div>
+                                <a href="companies.html" class="btn-primary">Open Companies</a>
+                            </div>
+                            <div id="recentCompaniesList" class="stacked-list">
+                                <p class="empty-copy">Loading companies...</p>
+                            </div>
+                        </section>
+
+                        <section class="super-panel">
+                            <h3>Platform Snapshot</h3>
+                            <div id="platformSnapshotList" class="company-info-list">
+                                <div class="info-row"><span class="label">Loading</span><span class="value">...</span></div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <footer class="minimal-footer">
+        <div class="footer-content">
+            <div class="footer-logo"><img src="../assets/whitelogo.png" alt="OfficePulse Logo" class="footer-logo-img"></div>
+            <nav class="footer-nav">
+                <a href="#" class="nav-link">About</a>
+                <a href="#" class="nav-link">Services</a>
+                <a href="#" class="nav-link">Contact</a>
+                <a href="#" class="nav-link">Privacy</a>
+            </nav>
+            <div class="footer-social">
+                <a href="#" class="social-link"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path></svg></a>
+                <a href="#" class="social-link"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg></a>
+            </div>
+        </div>
+        <div class="footer-bottom"><p>&copy; 2026 OfficePulse. All rights reserved.</p></div>
+    </footer>
+
+    <script src="../assets/script.js"></script>
+    <script src="super-admin.js"></script>
+</body>
+</html>

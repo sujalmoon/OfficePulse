@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - OfficePulse</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <header class="top-header">
+        <div class="header-left">
+            <h1>OfficePulse Employee Panel</h1>
+        </div>
+        <div class="header-right">
+            <span class="user-info">Loading...</span>
+            <div class="profile-menu-container">
+                <div class="avatar" id="userAvatar" onclick="toggleProfileMenu()">?</div>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <a href="profile.html">Profile</a>
+                    <a href="#">Change Password</a>
+                    <a href="../index.html">Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <div class="dashboard">
+        <nav class="sidebar">
+            <h2>Menu</h2>
+            <ul>
+                <li><a href="employee-dashboard.html">Dashboard</a></li>
+                <li><a href="attendance.html">Mark Attendance</a></li>
+                <li><a href="leave-requests.html">Request Leave</a></li>
+                <li><a href="reports.html">My Report</a></li>
+                <li><a href="profile.html">Profile</a></li>
+            </ul>
+        </nav>
+
+        <main class="content">
+            <div class="main-content">
+                <h2>My Profile</h2>
+                
+                <div class="profile-card">
+                    <div class="profile-header">
+                        <div class="profile-photo-section">
+                            <img id="profilePhoto" class="profile-photo" src="" alt="User profile photo" style="display: none;">
+                            <div id="photoPlaceholder" class="profile-photo-placeholder">J</div>
+                            <input type="file" id="photoInput" accept="image/*" onchange="previewPhoto(event)">
+                            <button class="upload-btn" onclick="document.getElementById('photoInput').click()">Upload Photo</button>
+                        </div>
+                        
+                        <div class="profile-info">
+                            <div class="profile-field">
+                                <label>Full Name:</label>
+                                <input type="text" id="fullName" value="Loading..." disabled>
+                            </div>
+                            <div class="profile-field">
+                                <label>Email:</label>
+                                <input type="email" id="email" value="Loading..." disabled>
+                            </div>
+                           <div class="profile-field">
+    <label>Role:</label>
+    <span class="value">
+        <span id="userRole" class="role-badge employee">Loading...</span>
+    </span>
+</div>
+                            <div class="profile-field">
+                                <label>Phone:</label>
+<input type="text" id="phone" value="Loading..." disabled>                            </div>
+                            <div class="profile-field">
+                                <label>Department:</label>
+<input type="text" id="department" value="Loading..." disabled>                            </div>
+                            <div class="profile-field">
+                                <label>Employee ID:</label>
+<input type="text" id="empId" value="Loading..." disabled>                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="profile-actions">
+                        <button class="btn-edit" id="editBtn" onclick="toggleEdit()" disabled>Edit Profile</button>
+                        <button class="btn-save" id="saveBtn" onclick="saveProfile()" style="display: none;">Save Changes</button>
+                        <button class="btn-cancel" id="cancelBtn" onclick="cancelEdit()" style="display: none;">Cancel</button>
+                    </div>
+                </div>
+                
+                <!-- Attendance History Section -->
+                <div class="attendance-history-card">
+                    <div class="card-header">
+                        <h3>My Attendance History</h3>
+                        <div class="filter-controls">
+                            <select id="monthFilter" onchange="filterAttendance()">
+                                <option value="">All Months</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="attendance-grid" id="attendanceGrid">
+                        <div class="loading-state" id="attendanceLoading">
+                            <div class="loading-spinner"></div>
+                            <p>Loading attendance history...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <footer class="bottom-footer">
+                <div class="footer-content">
+                    <p>&copy; 2026 OfficePulse. All rights reserved.</p>
+                    <div class="footer-links">
+                        <a href="#">Privacy Policy</a>
+                        <a href="#">Terms of Service</a>
+                        <a href="#">Support</a>
+                    </div>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <script>
+        function previewPhoto(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('profilePhoto').src = e.target.result;
+                    document.getElementById('profilePhoto').style.display = 'block';
+                    document.getElementById('photoPlaceholder').style.display = 'none';
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function toggleEdit() {
+            const inputs = document.querySelectorAll('.profile-field input');
+            inputs.forEach(input => input.disabled = false);
+            document.getElementById('editBtn').style.display = 'none';
+            document.getElementById('saveBtn').style.display = 'inline-block';
+            document.getElementById('cancelBtn').style.display = 'inline-block';
+        }
+
+        function saveProfile() {
+            const inputs = document.querySelectorAll('.profile-field input');
+            inputs.forEach(input => input.disabled = true);
+            document.getElementById('editBtn').style.display = 'inline-block';
+            document.getElementById('saveBtn').style.display = 'none';
+            document.getElementById('cancelBtn').style.display = 'none';
+            alert('Profile updated successfully!');
+        }
+
+        function cancelEdit() {
+            const inputs = document.querySelectorAll('.profile-field input');
+            inputs.forEach(input => input.disabled = true);
+            document.getElementById('editBtn').style.display = 'inline-block';
+            document.getElementById('saveBtn').style.display = 'none';
+            document.getElementById('cancelBtn').style.display = 'none';
+        }
+        
+        // Attendance History Functions
+        async function loadAttendanceHistory() {
+            const { user, profile } = await getCurrentSessionProfile();
+            if (!user) return;
+            const companyId = requireCompanyId(profile);
+            
+            const { data: attendance, error } = await withCompanyScope(
+                supabaseClient
+                    .from('attendance')
+                    .select('*')
+                    .eq('user_id', user.id)
+                    .order('date', { ascending: false })
+                    .limit(30),
+                companyId
+            );
+            
+            if (error) {
+                console.error('Error loading attendance:', error);
+                return;
+            }
+            
+            populateMonthFilter(attendance);
+            displayAttendanceHistory(attendance);
+        }
+        
+        function populateMonthFilter(attendance) {
+            const monthFilter = document.getElementById('monthFilter');
+            const months = new Set();
+            
+            attendance.forEach(record => {
+                const date = new Date(record.date);
+                const monthYear = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+                months.add(monthYear);
+            });
+            
+            Array.from(months).forEach(month => {
+                const option = document.createElement('option');
+                option.value = month;
+                option.textContent = month;
+                monthFilter.appendChild(option);
+            });
+        }
+        
+        function displayAttendanceHistory(attendance) {
+            const grid = document.getElementById('attendanceGrid');
+            const loading = document.getElementById('attendanceLoading');
+            
+            loading.style.display = 'none';
+            
+            if (!attendance || attendance.length === 0) {
+                grid.innerHTML = '<div class="empty-state"><p>No attendance records found</p></div>';
+                return;
+            }
+            
+            grid.innerHTML = attendance.map(record => {
+                const date = new Date(record.date).toLocaleDateString();
+                const checkIn = record.check_in ? new Date(record.check_in).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '--';
+                const checkOut = record.check_out ? new Date(record.check_out).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '--';
+                
+                return `
+                    <div class="attendance-day-card">
+                        <div class="day-header">
+                            <div class="date-info">
+                                <span class="date">${date}</span>
+                                <span class="status-badge ${record.status.toLowerCase()}">${record.status}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="time-info">
+                            <div class="time-entry">
+                                <span class="time-label">Check-in:</span>
+                                <span class="time-value">${checkIn}</span>
+                            </div>
+                            <div class="time-entry">
+                                <span class="time-label">Check-out:</span>
+                                <span class="time-value">${checkOut}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="photo-section">
+                            ${record.check_in_photo ? `
+                                <div class="photo-item">
+                                    <span class="photo-label">Check-in Photo</span>
+                                    <img src="${record.check_in_photo}" alt="Check-in photo" class="attendance-photo" onclick="viewPhoto('${record.check_in_photo}')">
+                                    ${record.check_in_lat ? `<span class="location-info">📍 ${record.check_in_lat.toFixed(4)}, ${record.check_in_lng.toFixed(4)}</span>` : ''}
+                                </div>
+                            ` : ''}
+                            
+                            ${record.check_out_photo ? `
+                                <div class="photo-item">
+                                    <span class="photo-label">Check-out Photo</span>
+                                    <img src="${record.check_out_photo}" alt="Check-out photo" class="attendance-photo" onclick="viewPhoto('${record.check_out_photo}')">
+                                    ${record.check_out_lat ? `<span class="location-info">📍 ${record.check_out_lat.toFixed(4)}, ${record.check_out_lng.toFixed(4)}</span>` : ''}
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function filterAttendance() {
+            const selectedMonth = document.getElementById('monthFilter').value;
+            // Reload attendance with filter - simplified for now
+            loadAttendanceHistory();
+        }
+        
+        function viewPhoto(photoUrl) {
+            const modal = document.createElement('div');
+            modal.className = 'photo-modal';
+            modal.innerHTML = `
+                <div class="photo-modal-content">
+                    <span class="photo-close" onclick="this.parentElement.parentElement.remove()">&times;</span>
+                    <img src="${photoUrl}" alt="Attendance photo" class="full-photo">
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+        
+        // Load attendance history when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof supabaseClient !== 'undefined') {
+                setTimeout(() => {
+                    if (window.loadAttendanceHistory) {
+                        window.loadAttendanceHistory();
+                    }
+                }, 1000);
+            }
+        });
+        
+        // Make functions globally available
+        window.loadAttendanceHistory = loadAttendanceHistory;
+        window.viewPhoto = viewPhoto;
+    </script>
+    <script src="../assets/script.js"></script>
+</body>
+</html>
